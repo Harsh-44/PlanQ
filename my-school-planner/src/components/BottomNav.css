@@ -1,0 +1,25 @@
+.bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #e8f7fa;
+    border-radius: 20px;
+    padding: 15px;
+    margin: 20px;
+    position: fixed;
+    bottom: 0;
+    width: calc(100% - 40px);
+}
+
+.bottom-nav a {
+    font-size: 24px;
+    color: #0b6977;
+    text-decoration: none;
+}
+
+.bottom-nav a.active {
+    background: #0b6977;
+    color: white;
+    padding: 10px;
+    border-radius: 50%;
+}
