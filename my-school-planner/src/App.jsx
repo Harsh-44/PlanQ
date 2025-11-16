@@ -10,7 +10,7 @@ import Settings from "./pages/Settings";
 export default function App() {
     return (
         <Router>
-            <div className="app-container">
+            <div className="app-container w-full min-h-screen relative bg-white">
                 <Routes>
                     <Route path="/" element={<Home />} />
                     <Route path="/chatbot" element={<Chatbot />} />
