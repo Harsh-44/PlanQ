@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { createTask, getTasks } from "../services/tasks";
 import AddTaskButton from "../components/AddTaskButton";
 import SegmentedTabs from "../components/SegmentedTabs";
+import UpcomingTaskCard from "../components/TaskCard";
+import TipMessage from "../components/TipMessage";
 
 export default function Home() {
     const [title, setTitle] = useState("");
@@ -12,6 +14,7 @@ export default function Home() {
     const [notes, setNotes] = useState("");
     const [tasks, setTasks] = useState([]);
     const [showAddSheet, setShowAddSheet] = useState(false);
+    const [showTip, setShowTip] = useState(true);
 
     // Load tasks from backend
     useEffect(() => {
@@ -122,12 +125,12 @@ export default function Home() {
                             <div className="flex items-center gap-2">
                                 <span className="h-3 w-3 rounded-full border-[3px] border-[#57B7FF]" />
                                 <span className="text-[14px] font-semibold text-[#035C67]">
-                  {t.title || "Untitled"}
-                </span>
+                                    {t.title || "Untitled"}
+                                </span>
                             </div>
                             <span className="text-[12px] font-medium text-[#FF6B6B]">
-                {formatTime(t.time)}
-              </span>
+                                {formatTime(t.time)}
+                            </span>
                         </div>
                     ))}
                 </div>
@@ -137,14 +140,14 @@ export default function Home() {
 
     return (
         <>
-            <div className="min-h-screen bg-white px-5 pb-[140px] font-[system-ui]">
+            <div className="min-h-screen bg-white px-5">
                 {/* HEADER */}
-                <div className="mb-5 flex items-center">
+                <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 mb-1 text-[28px] font-extrabold text-[#017484]">
+                        <h2 className="m-0 text-xl font-extrabold text-[#017484]">
                             Hey Ashley! 👋
                         </h2>
-                        <p className="m-0 text-[16px] font-medium text-[#4E7E84]">
+                        <p className="m-0 text-sm font-medium text-[#4E7E84]">
                             Ready to be productive?
                         </p>
                     </div>
@@ -153,29 +156,15 @@ export default function Home() {
                     <div className="ml-auto h-11 w-11 rounded-full border-[3px] border-[#E6FAFF] bg-[#F5D9E6]" />
                 </div>
 
-                {/* BANNER */}
-                <div className="mb-6 flex items-center rounded-[26px] bg-[#E6FAFF] px-[18px] py-4">
-                    <div className="mr-3 flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 border-[#19C1C3] text-[18px]">
-                        🔁
-                    </div>
-
-                    <div className="flex-1">
-                        <div className="mb-1 text-[17px] font-bold text-[#017484]">
-                            Get help, stay on track
-                        </div>
-                        <div className="text-[13px] leading-snug text-[#7BA7AC]">
-                            head over to the chatbot to upload your schedule to extract
-                            deadlines, or quickly add tasks (and more!)
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        className="ml-3 flex h-[26px] w-[26px] items-center justify-center rounded-full border-0 bg-[#F2FDFF] text-[18px] text-[#7BA7AC]"
-                    >
-                        ×
-                    </button>
-                </div>
+                {/* TIP MESSAGE (chatbot info) */}
+                {showTip && (
+                    <TipMessage
+                        icon="🔁"
+                        title="Get help, stay on track"
+                        body="head over to the chatbot to upload your schedule to extract deadlines, or quickly add tasks (and more!)"
+                        onClose={() => setShowTip(false)}
+                    />
+                )}
 
                 {/* UPCOMING */}
                 <div className="mb-3">
@@ -186,31 +175,13 @@ export default function Home() {
 
                 <div className="mb-6 space-y-3">
                     {tasks.map((t) => (
-                        <div
+                        <UpcomingTaskCard
                             key={t.id}
-                            className="rounded-[26px] bg-[#F2FDFF] px-[18px] py-[14px] shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
-                        >
-                            <div className="mb-2 flex items-center">
-                                <div className="mr-[10px] h-4 w-4 rounded-full border-[3px] border-[#57B7FF]" />
-                                <div className="flex-1 text-[17px] font-bold text-[#035C67]">
-                                    {t.title || "Untitled task"}
-                                </div>
-                                <div className="rounded-full bg-[#FFD7F5] px-[10px] py-1 text-[12px] font-semibold text-[#B1459D]">
-                                    To-do
-                                </div>
-                            </div>
-
-                            {t.notes && (
-                                <div className="mb-2 ml-[26px] text-[13px] text-[#7BA7AC]">
-                                    {truncate(t.notes)}
-                                </div>
-                            )}
-
-                            <div className="ml-[26px] flex items-center text-[14px] font-semibold text-[#FF6B6B]">
-                                <span className="mr-1">🕒</span>
-                                <span>{formatTime(t.time)}</span>
-                            </div>
-                        </div>
+                            title={t.title || "Untitled task"}
+                            notes={t.notes ? truncate(t.notes) : ""}
+                            timeLabel={formatTime(t.time)}
+                            status="To-do"
+                        />
                     ))}
 
                     {tasks.length === 0 && (

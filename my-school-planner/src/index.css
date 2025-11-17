@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
-/* App layout using @apply (still supported in v4) */
+/* Tailwind v4 theme overrides: define what font-sans means */
+@theme {
+  --font-sans: "Montserrat", system-ui, -apple-system, BlinkMacSystemFont,
+  "Segoe UI", sans-serif;
+}
+
+/* App layout + global font */
 body {
-  @apply m-0 min-w-[320px] min-h-screen bg-[#111111] flex justify-center items-start;
+  /* Force Montserrat globally */
+  font-family: "Montserrat", system-ui, -apple-system, BlinkMacSystemFont,
+  "Segoe UI", sans-serif;
+
+  /* Layout via Tailwind utilities */
+  @apply m-0 min-w-[320px] min-h-screen bg-[#111111] flex justify-center items-start font-sans;
 }
 
 #root {
