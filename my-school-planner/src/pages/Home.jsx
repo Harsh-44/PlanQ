@@ -219,19 +219,17 @@ export default function Home() {
                     <TipMessage
                         icon="🔁"
                         title="Get help, stay on track"
-                        body="Upload your schedule to extract deadlines or quickly add tasks."
+                        body="head over to the chatbot to upload your schedule to extract deadlines, or quickly add tasks (and more!)"
                         onClose={() => setShowTip(false)}
                     />
                 )}
 
-                <DateHeader selectedDate={selectedDate} onChange={setSelectedDate} />
-
                 {/* UPCOMING */}
-                <div className="mb-3">
+                <div className="mt-3 mb-3">
                     <h3 className="m-0 text-lg font-semibold text-[#017484]">Upcoming</h3>
                 </div>
 
-                <div className="mb-6 space-y-3">
+                <div className="space-y-3">
                     {loading ? (
                         <div style={{
                             display: "flex",
@@ -264,9 +262,11 @@ export default function Home() {
 
 
                 {/* PLANNER */}
-                <div className="mb-3">
+                <div className="mt-3">
                     <h3 className="m-0 text-lg font-semibold text-[#017484]">Planner</h3>
                 </div>
+
+                <DateHeader selectedDate={selectedDate} onChange={setSelectedDate} />
 
                 <SegmentedTabs tabs={plannerTabs} defaultTabId="overview" />
             </div>
