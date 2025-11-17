@@ -1,4 +1,3 @@
-// src/pages/Home.jsx
 import { useState, useEffect } from "react";
 import { getTasks } from "../services/tasks";
 import { getEvents } from "../services/events";
@@ -9,6 +8,7 @@ import UpcomingTaskCard from "../components/TaskCard";
 import TipMessage from "../components/TipMessage";
 import ScheduleTimeline from "../components/ScheduleTimeline";
 import TaskModal from "../components/TaskModal";
+import DateHeader from "../components/DateHeader"; // ⬅ NEW
 
 function formatTime12h(t) {
     if (!t) return "";
@@ -20,16 +20,18 @@ function formatTime12h(t) {
     return `${h}:${mStr} ${suffix}`;
 }
 
-function mapEventsToTimelineItems(events) {
-    if (!events || events.length === 0) return [];
-    return events.map((e) => ({
-        id: e.id,
-        start: e.is_all_day ? "All day" : formatTime12h(e.start_time),
-        end: e.is_all_day ? "" : formatTime12h(e.end_time),
-        title: e.title || "Untitled event",
-        professor: e.categories?.name || "", // placeholder usage
-        pillar: "", // you can map pillar later
-    }));
+const sameDay = (d1, d2) =>
+    new Date(d1).toDateString() === new Date(d2).toDateString();
+
+function mapEvents(events, selectedDate) {
+    return events
+        .filter(e => sameDay(e.start_date, selectedDate))
+        .map(e => ({
+            id: e.id,
+            start: e.is_all_day ? "All day" : formatTime12h(e.start_time),
+            end: e.is_all_day ? "" : formatTime12h(e.end_time),
+            title: e.title || "Untitled event",
+        }));
 }
 
 export default function Home() {
@@ -38,38 +40,24 @@ export default function Home() {
     const [showTaskModal, setShowTaskModal] = useState(false);
     const [showTip, setShowTip] = useState(true);
 
-    // Reusable fetch for both tasks + events
+    const [selectedDate, setSelectedDate] = useState(new Date()); // ⬅ NEW
+
     async function refreshData() {
         try {
-            const [tasksData, eventsData] = await Promise.all([
-                getTasks(),
-                getEvents(),
-            ]);
+            const [tasksData, eventsData] = await Promise.all([getTasks(), getEvents()]);
             setTasks(tasksData || []);
             setEvents(eventsData || []);
         } catch (err) {
             console.error(err);
-            alert("Failed to load tasks/events. Check console for details.");
         }
     }
 
-    // Load on mount
     useEffect(() => {
         refreshData();
     }, []);
 
-    function truncate(text, max = 60) {
-        if (!text) return "";
-        return text.length > max ? text.slice(0, max) + "..." : text;
-    }
+    const scheduleItems = mapEvents(events, selectedDate);
 
-    function formatTaskTime(t) {
-        return formatTime12h(t);
-    }
-
-    const scheduleItems = mapEventsToTimelineItems(events);
-
-    // ----- Tab contents for SegmentedTabs -----
     const plannerTabs = [
         {
             id: "overview",
@@ -82,9 +70,7 @@ export default function Home() {
                     </div>
                     <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
                         <div className="mb-2 text-[24px]">📋</div>
-                        <div className="text-[14px] text-[#4E7E84]">
-                            {tasks.length || 0} tasks
-                        </div>
+                        <div className="text-[14px] text-[#4E7E84]">{tasks.length} tasks</div>
                     </div>
                     <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
                         <div className="mb-2 text-[24px]">🔔</div>
@@ -96,39 +82,35 @@ export default function Home() {
         {
             id: "schedule",
             label: "Schedule",
-            content: (
-                <ScheduleTimeline
-                    items={scheduleItems.length ? scheduleItems : undefined}
-                />
-            ),
+            content: <ScheduleTimeline items={scheduleItems.length ? scheduleItems : undefined} />,
         },
         {
             id: "todos",
             label: "To-dos",
             content: (
                 <div className="space-y-2 rounded-[22px] bg-[#F2FDFF] px-4 py-4 text-[14px] text-[#4E7E84]">
-                    {tasks.length === 0 && (
-                        <p className="m-0 text-[#7BA7AC]">
-                            No to-dos yet. Tap the + button to add one!
-                        </p>
-                    )}
-
-                    {tasks.map((t) => (
-                        <div
-                            key={t.id}
-                            className="flex items-center justify-between rounded-[16px] bg-white px-3 py-2"
-                        >
-                            <div className="flex items-center gap-2">
-                                <span className="h-3 w-3 rounded-full border-[3px] border-[#57B7FF]" />
-                                <span className="text-[14px] font-semibold text-[#035C67]">
-                  {t.title || "Untitled"}
-                </span>
+                    {tasks
+                        .filter(t => sameDay(t.date, selectedDate)) // ⬅ Only today's tasks
+                        .map(t => (
+                            <div
+                                key={t.id}
+                                className="flex items-center justify-between rounded-[16px] bg-white px-3 py-2"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <span className="h-3 w-3 rounded-full border-[3px] border-[#57B7FF]" />
+                                    <span className="text-[14px] font-semibold text-[#035C67]">
+                                        {t.title}
+                                    </span>
+                                </div>
+                                <span className="text-[12px] font-medium text-[#FF6B6B]">
+                                    {formatTime12h(t.time)}
+                                </span>
                             </div>
-                            <span className="text-[12px] font-medium text-[#FF6B6B]">
-                {formatTaskTime(t.time)}
-              </span>
-                        </div>
-                    ))}
+                        ))}
+
+                    {tasks.filter(t => sameDay(t.date, selectedDate)).length === 0 && (
+                        <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
+                    )}
                 </div>
             ),
         },
@@ -140,19 +122,13 @@ export default function Home() {
                 {/* HEADER */}
                 <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 text-xl font-bold text-[#086C76]">
-                            Hey Ashley! 👋
-                        </h2>
-                        <p className="m-0 text-[13px] font-medium text-[#086C76]">
-                            Ready to be productive?
-                        </p>
+                        <h2 className="m-0 text-xl font-bold text-[#086C76]">Hey Ashley! 👋</h2>
+                        <p className="m-0 text-[13px] font-medium text-[#086C76]">Ready to be productive?</p>
                     </div>
-
-                    {/* Avatar placeholder */}
                     <div className="ml-auto h-11 w-11 rounded-full border-[3px] border-[#E6FAFF] bg-[#F5D9E6]" />
                 </div>
 
-                {/* TIP MESSAGE (chatbot info) */}
+                {/* TIP */}
                 {showTip && (
                     <TipMessage
                         icon="🔁"
@@ -162,29 +138,24 @@ export default function Home() {
                     />
                 )}
 
+                {/* 🗓️ DATE NAVIGATION */}
+                <DateHeader selectedDate={selectedDate} onChange={setSelectedDate} />
+
                 {/* UPCOMING */}
                 <div className="mb-3">
-                    <h3 className="m-0 text-lg font-semibold text-[#017484]">
-                        Upcoming
-                    </h3>
+                    <h3 className="m-0 text-lg font-semibold text-[#017484]">Upcoming</h3>
                 </div>
 
                 <div className="mb-6 space-y-3">
                     {tasks.map((t) => (
                         <UpcomingTaskCard
                             key={t.id}
-                            title={t.title || "Untitled task"}
-                            notes={t.notes ? truncate(t.notes) : ""}
-                            timeLabel={formatTaskTime(t.time)}
+                            title={t.title}
+                            notes={t.notes}
+                            timeLabel={formatTime12h(t.time)}
                             status="To-do"
                         />
                     ))}
-
-                    {tasks.length === 0 && (
-                        <p className="mt-1 text-[14px] text-[#7BA7AC]">
-                            No tasks yet. Tap the + button to add your first task!
-                        </p>
-                    )}
                 </div>
 
                 {/* PLANNER */}
@@ -195,13 +166,9 @@ export default function Home() {
                 <SegmentedTabs tabs={plannerTabs} defaultTabId="overview" />
             </div>
 
-            {/* Floating Add Task Button */}
             <AddTaskButton onClick={() => setShowTaskModal(true)} />
 
-            {/* Task/Event Modal */}
-            {showTaskModal && (
-                <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />
-            )}
+            {showTaskModal && <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />}
         </>
     );
 }

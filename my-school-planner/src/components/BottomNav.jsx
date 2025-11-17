@@ -9,7 +9,7 @@ function linkClasses({ isActive }) {
 
 export default function BottomNav() {
     return (
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-[min(430px,100vw)] h-[90px] bg-[#E6FAFF] rounded-t-[40px] flex justify-around items-center text-[26px] pb-2 z-[200]">
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-[min(430px,100vw)] h-[90px] backdrop-blur-xs bg-[#B8E7F8]/50 rounded-full flex justify-around items-center text-[26px] mb-2 z-[200]">
             <NavLink to="/" end className={linkClasses}>
                 🏠
             </NavLink>

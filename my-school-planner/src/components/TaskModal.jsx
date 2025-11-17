@@ -1,411 +1,344 @@
-// src/components/TaskModal.jsx
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import SegmentedTabs from "./SegmentedTabs";
+import CategoryPage from "./CategoryPage";
 import { createTask } from "../services/tasks";
 import { createEvent } from "../services/events";
 
-// --------- helpers for defaults ----------
-function getTodayISO() {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-}
-
-function pad2(n) {
-    return String(n).padStart(2, "0");
-}
-
-function getInitialStartTime() {
-    const now = new Date();
-    const h = (now.getHours() + 1) % 24;
-    return `${pad2(h)}:00`;
-}
-
-function getInitialEndTime() {
-    const now = new Date();
-    const h = (now.getHours() + 2) % 24;
-    return `${pad2(h)}:00`;
-}
+// Helpers
+const pad2 = (n) => String(n).padStart(2, "0");
+const getToday = () => new Date().toISOString().slice(0, 10);
+const getStartTime = () => `${pad2((new Date().getHours() + 1) % 24)}:00`;
+const getEndTime = () => `${pad2((new Date().getHours() + 2) % 24)}:00`;
 
 export default function TaskModal({ onClose, refresh }) {
-    const [mode, setMode] = useState("event"); // "event" | "task"
-    const [title, setTitle] = useState("");
-    const [allDay, setAllDay] = useState(false);
 
-    // defaults for EVENT
-    const [startDate, setStartDate] = useState(() => getTodayISO());
-    const [startTime, setStartTime] = useState(() => getInitialStartTime());
-    const [endDate, setEndDate] = useState(() => getTodayISO());
-    const [endTime, setEndTime] = useState(() => getInitialEndTime());
+    const [visible, setVisible] = useState(false);
+
+    // --- Drag state ---
+    const [dragOffset, setDragOffset] = useState(0);
+    const [isDragging, setIsDragging] = useState(false);
+    const dragStartYRef = useRef(0);
+
+    // Category selection
+    const [showCategoryPage, setShowCategoryPage] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState(null);
+    const [selectedSubcategory, setSelectedSubcategory] = useState(null);
+    const defaultDot = "#C9D7D8";
+
+    // Form data
+    const [mode, setMode] = useState("event");
+    const [fade, setFade] = useState(true); // fade animation
+
+    const [title, setTitle] = useState("");
+
+    const [allDay, setAllDay] = useState(false);
+    const [startDate, setStartDate] = useState(getToday());
+    const [endDate, setEndDate] = useState(getToday());
+    const [startTime, setStartTime] = useState(getStartTime());
+    const [endTime, setEndTime] = useState(getEndTime());
 
     const [location, setLocation] = useState("");
-    const [reminderMinutes, setReminderMinutes] = useState("10");
+    const [reminder, setReminder] = useState("10");
     const [repeat, setRepeat] = useState("none");
     const [notes, setNotes] = useState("");
 
-    const [isSaving, setIsSaving] = useState(false);
+    // Show slide animation
+    useEffect(() => {
+        setTimeout(() => setVisible(true), 10);
+    }, []);
 
-    function formatDateDisplay(value) {
-        if (!value) return "dd-mm-yyyy";
-        const [y, m, d] = value.split("-");
-        return `${d}-${m}-${y}`;
+    // Fade animation on tab switch
+    const switchMode = (newMode) => {
+        if (newMode === mode) return;
+        setFade(false);
+        setTimeout(() => {
+            setMode(newMode);
+            setFade(true);
+        }, 150);
+    };
+
+    // ---- Closing ----
+    function smoothClose() {
+        setVisible(false);
+        setIsDragging(false);
+        setDragOffset(0);
+        setTimeout(onClose, 250);
     }
 
-    function formatTimeDisplay(value) {
-        if (!value) return "--:--";
-        return value;
+    // ---- Drag Handlers ----
+    function startDrag(clientY) {
+        dragStartYRef.current = clientY;
+        setIsDragging(true);
     }
 
-    function handleChangeMode(newMode) {
-        setMode(newMode);
-
-        if (newMode === "event") {
-            // if user hasn’t set anything, apply smart defaults
-            if (!startDate && !endDate && !startTime && !endTime) {
-                const today = getTodayISO();
-                setStartDate(today);
-                setEndDate(today);
-                setStartTime(getInitialStartTime());
-                setEndTime(getInitialEndTime());
-            }
-        } else {
-            // TASK: no date/time by default
-            setAllDay(false);
-            setStartDate("");
-            setEndDate("");
-            setStartTime("");
-            setEndTime("");
+    function moveDrag(clientY, e) {
+        if (!isDragging) return;
+        const delta = clientY - dragStartYRef.current;
+        if (delta > 0) {
+            setDragOffset(delta);
+            if (e?.cancelable) e.preventDefault();
         }
     }
 
-    function toggleAllDay() {
-        setAllDay((prev) => {
-            const next = !prev;
-            if (next) {
-                // all-day: clear times & hide them
-                setStartTime("");
-                setEndTime("");
-            } else if (mode === "event" && !startTime && !endTime) {
-                // turning all-day off on event -> give reasonable times back
-                setStartTime(getInitialStartTime());
-                setEndTime(getInitialEndTime());
-            }
-            return next;
-        });
+    function endDrag() {
+        if (!isDragging) return;
+        setIsDragging(false);
+
+        if (dragOffset > 120) {
+            smoothClose();
+        } else {
+            setDragOffset(0);
+        }
     }
 
     async function submit(e) {
         e.preventDefault();
-        if (isSaving) return;
+        if (!title.trim()) return;
 
-        const cleanTitle = title.trim() || (mode === "event" ? "Untitled event" : "Untitled task");
+        const shared = {
+            title,
+            notes,
+            category_id: selectedCategory?.id || null,
+            subcategory_id: selectedSubcategory?.id || null
+        };
 
-        try {
-            setIsSaving(true);
-
-            if (mode === "task") {
-                // Tasks table – keep payload to existing columns
-                await createTask({
-                    title: cleanTitle,
-                    date: startDate || null,
-                    time: allDay ? null : (startTime || null),
-                    category_id: null,
-                    notes,
-                });
-            } else {
-                // Events table
-                await createEvent({
-                    title: cleanTitle,
-                    is_all_day: allDay,
-                    start_date: startDate || null,
-                    end_date: endDate || startDate || null,
-                    start_time: allDay ? null : (startTime || null),
-                    end_time: allDay ? null : (endTime || null),
-                    category_id: null,
-                    notes,
-                });
-            }
-
-            await refresh();
-            onClose();
-        } catch (err) {
-            console.error(err);
-            alert("Something went wrong while saving. Please check the console for details.");
-        } finally {
-            setIsSaving(false);
+        if (mode === "task") {
+            await createTask({
+                ...shared,
+                date: startDate,
+                time: null
+            });
+        } else {
+            await createEvent({
+                ...shared,
+                start_date: startDate,
+                end_date: endDate,
+                start_time: allDay ? null : startTime,
+                end_time: allDay ? null : endTime
+            });
         }
+
+        refresh();
+        smoothClose();
     }
 
-    const saveDisabled = isSaving || !title.trim();
+    const Row = ({ children }) => (
+        <div className="border-b border-[#E1F1F3] pb-2 pt-1">{children}</div>
+    );
 
     return (
-        <div className="fixed inset-0 z-[999] flex items-end justify-center bg-black/40">
-            <div className="w-full max-w-[430px] rounded-t-[28px] bg-white px-5 pb-6 pt-4 shadow-[0_-4px_16px_rgba(0,0,0,0.15)]">
-                {/* grab handle */}
-                <div className="mx-auto mb-3 h-[4px] w-[44px] rounded-full bg-[#D6EDEE]" />
+        <>
+            {/* Backdrop */}
+            <div
+                className={`fixed inset-0 bg-black/40 transition-opacity duration-300 ${
+                    visible ? "opacity-100" : "opacity-0"
+                }`}
+                onClick={() => !showCategoryPage && smoothClose()}
+            />
 
-                <form onSubmit={submit} className="space-y-4">
-                    {/* Event / Task segmented control */}
-                    <div className="rounded-full bg-[#F2FDFF] p-[4px]">
-                        <div className="flex">
-                            <button
-                                type="button"
-                                onClick={() => handleChangeMode("event")}
-                                className={`flex-1 rounded-full py-[7px] text-[13px] font-semibold transition-colors ${
-                                    mode === "event"
-                                        ? "bg-[#00C5C7] text-white shadow-[0_6px_18px_rgba(0,197,199,0.45)]"
-                                        : "text-[#017484]"
-                                }`}
-                            >
-                                Event
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleChangeMode("task")}
-                                className={`flex-1 rounded-full py-[7px] text-[13px] font-semibold transition-colors ${
-                                    mode === "task"
-                                        ? "bg-[#00C5C7] text-white shadow-[0_6px_18px_rgba(0,197,199,0.45)]"
-                                        : "text-[#017484]"
-                                }`}
-                            >
-                                Task
-                            </button>
-                        </div>
-                    </div>
+            {/* Bottom Sheet */}
+            <div
+                className={`fixed bottom-0 left-1/2 z-[9999] w-full max-w-[430px] -translate-x-1/2 
+                bg-white rounded-t-[28px] px-5 pt-4 pb-6 shadow-[0_-5px_18px_rgba(0,0,0,0.15)]
+                transition-transform duration-300`}
+                style={{
+                    transform: visible
+                        ? `translateY(${dragOffset}px)`
+                        : "translateY(100vh)"
+                }}
+                onMouseMove={(e) => moveDrag(e.clientY, e)}
+                onMouseUp={endDrag}
+                onMouseLeave={endDrag}
+            >
+                {/* Drag handle */}
+                <div
+                    className="mx-auto mb-4 h-[5px] w-[46px] bg-[#D6EDEE] rounded-full cursor-grab"
+                    onMouseDown={(e) => startDrag(e.clientY)}
+                    onTouchStart={(e) => startDrag(e.touches[0].clientY)}
+                    onTouchMove={(e) => moveDrag(e.touches[0].clientY, e)}
+                    onTouchEnd={endDrag}
+                />
 
-                    {/* Title + colour dot */}
-                    <div className="flex items-center pt-2">
+                {/* TAB SWITCH */}
+                <SegmentedTabs
+                    tabs={[
+                        { id: "event", label: "Event" },
+                        { id: "task", label: "Task" }
+                    ]}
+                    defaultTabId="event"
+                    onTabChange={switchMode}
+                />
+
+                {/* FORM CONTENT WITH FADE */}
+                <form
+                    onSubmit={submit}
+                    className={`space-y-5 transition-opacity duration-300 ${
+                        fade ? "opacity-100" : "opacity-0"
+                    }`}
+                >
+                    {/* Title */}
+                    <Row>
                         <input
-                            className="flex-1 border-b border-[#B5D9DB] pb-1 text-[18px] font-semibold text-[#017484] outline-none placeholder:text-[#7BA7AC]"
                             placeholder="Add title"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
+                            className="w-full pb-1 text-[18px] font-semibold text-[#017484] outline-none placeholder:text-[#7BA7AC]"
                         />
-                        <div className="ml-3 h-[18px] w-[18px] rounded-full border-[3px] border-[#FFD7F5] bg-[#F45EC6]" />
-                    </div>
+                    </Row>
 
-                    {/* All day switch row */}
-                    <div className="flex items-center justify-between border-b border-[#E1F1F3] pb-2 pt-1">
-                        <div className="flex items-center gap-2 text-[13px] text-[#4E7E84]">
-                            <span className="text-[16px]">🕒</span>
-                            <span>All day</span>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={toggleAllDay}
-                            className={`flex h-[22px] w-[40px] items-center rounded-full px-[3px] transition-colors ${
-                                allDay ? "bg-[#00C5C7]" : "bg-[#E3E3E3]"
-                            }`}
-                        >
-                            <div
-                                className={`h-[16px] w-[16px] rounded-full bg-white shadow transition-transform ${
-                                    allDay ? "translate-x-[16px]" : "translate-x-0"
-                                }`}
-                            />
-                        </button>
-                    </div>
+                    {/* EVENT-ONLY BLOCK */}
+                    {mode === "event" && (
+                        <>
+                            {/* All-day toggle */}
+                            <Row>
+                                <div className="flex items-center justify-between text-[13px] text-[#4E7E84]">
+                                    <span>🕒 All day</span>
 
-                    {/* Start / End card */}
-                    <div className="rounded-[18px] border border-[#D6EDEE] bg-white px-4 py-3">
-                        <div className="mb-2 flex items-center justify-between text-[11px] text-[#7BA7AC]">
-                            <span>Start</span>
-                            <span className="text-[14px] text-[#7BA7AC]">→</span>
-                            <span>End</span>
-                        </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAllDay(!allDay)}
+                                        className={`relative w-[42px] h-[24px] rounded-full transition-all duration-200
+                                        ${allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"}`}
+                                    >
+                                        <div
+                                            className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-md transition-all duration-200
+                                            ${allDay ? "translate-x-[20px]" : "translate-x-[2px]"}`}
+                                        />
+                                    </button>
+                                </div>
+                            </Row>
 
-                        <div className="grid grid-cols-2 gap-6 text-[13px] text-[#017484]">
-                            {/* START column */}
-                            <div className="space-y-2">
-                                <div className="relative">
-                                    <div className="flex items-center gap-1">
-                                        <span className="text-[14px]">📅</span>
-                                        <span className="font-semibold">
-                      {formatDateDisplay(startDate)}
-                    </span>
+                            {/* Date + Time */}
+                            <div className="rounded-[22px] border border-[#B5D9DB] bg-[#F8FEFF] px-6 py-4 flex justify-center gap-10">
+
+                                {/* Start */}
+                                <div className="flex flex-col text-center font-semibold text-[#017484] text-[14px] gap-3">
+                                    <div className="relative">{startDate}
+                                        <input type="date" className="absolute inset-0 opacity-0 cursor-pointer"
+                                               value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                                     </div>
-                                    <input
-                                        type="date"
-                                        value={startDate}
-                                        onChange={(e) => setStartDate(e.target.value)}
-                                        className="absolute inset-0 cursor-pointer opacity-0"
-                                    />
+
+                                    {!allDay && (
+                                        <div className="relative">{startTime}
+                                            <input type="time" className="absolute inset-0 opacity-0 cursor-pointer"
+                                                   value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                                        </div>
+                                    )}
                                 </div>
 
-                                {!allDay && (
-                                    <div className="relative">
-                                        <div className="flex items-center gap-1">
-                                            <span className="text-[14px]">🕒</span>
-                                            <span className="font-semibold">
-                        {formatTimeDisplay(startTime)}
-                      </span>
-                                        </div>
-                                        <input
-                                            type="time"
-                                            value={startTime}
-                                            onChange={(e) => setStartTime(e.target.value)}
-                                            className="absolute inset-0 cursor-pointer opacity-0"
-                                        />
-                                    </div>
-                                )}
-                            </div>
+                                <span className="text-[#9AB4B7] flex items-center">→</span>
 
-                            {/* END column */}
-                            <div className="space-y-2 text-right">
-                                <div className="relative">
-                                    <div className="flex items-center justify-end gap-1">
-                    <span className="font-semibold">
-                      {formatDateDisplay(endDate)}
-                    </span>
-                                        <span className="text-[14px]">📅</span>
+                                {/* End */}
+                                <div className="flex flex-col text-center font-semibold text-[#017484] text-[14px] gap-3">
+                                    <div className="relative">{endDate}
+                                        <input type="date" className="absolute inset-0 opacity-0 cursor-pointer"
+                                               value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                                     </div>
-                                    <input
-                                        type="date"
-                                        value={endDate}
-                                        onChange={(e) => setEndDate(e.target.value)}
-                                        className="absolute inset-0 cursor-pointer opacity-0"
-                                    />
+
+                                    {!allDay && (
+                                        <div className="relative">{endTime}
+                                            <input type="time" className="absolute inset-0 opacity-0 cursor-pointer"
+                                                   value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                                        </div>
+                                    )}
                                 </div>
+                            </div>
+                        </>
+                    )}
 
-                                {!allDay && (
-                                    <div className="relative">
-                                        <div className="flex items-center justify-end gap-1">
-                      <span className="font-semibold">
-                        {formatTimeDisplay(endTime)}
-                      </span>
-                                            <span className="text-[14px]">🕒</span>
-                                        </div>
-                                        <input
-                                            type="time"
-                                            value={endTime}
-                                            onChange={(e) => setEndTime(e.target.value)}
-                                            className="absolute inset-0 cursor-pointer opacity-0"
-                                        />
-                                    </div>
+                    {/* Category */}
+                    <Row>
+                        <div
+                            className="flex items-center justify-between cursor-pointer text-[13px] text-[#4E7E84]"
+                            onClick={() => setShowCategoryPage(true)}
+                        >
+                            <span>Category</span>
+
+                            <div className="flex items-center gap-2">
+                                {selectedSubcategory && (
+                                    <span className="text-[12px] text-[#017484]">{selectedSubcategory.name}</span>
                                 )}
+                                {selectedCategory && (
+                                    <span className="text-[12px] text-[#017484]">{selectedCategory.name}</span>
+                                )}
+                                <span
+                                    className="h-[18px] w-[18px] rounded-full border-[2px]"
+                                    style={{ background: selectedCategory?.color_code || defaultDot }}
+                                />
                             </div>
                         </div>
-                    </div>
+                    </Row>
 
-                    {/* Other fields */}
-                    <div className="space-y-2 pt-1 text-[13px] text-[#4E7E84]">
-                        {/* Location */}
-                        <div className="flex items-center gap-3 border-b border-[#E1F1F3] pb-[8px] pt-[4px]">
-                            <span className="text-[16px]">📍</span>
-                            <input
-                                className="flex-1 border-none bg-transparent text-[13px] text-[#4E7E84] outline-none placeholder:text-[#A0B9BD]"
-                                placeholder="Location"
-                                value={location}
-                                onChange={(e) => setLocation(e.target.value)}
-                            />
-                        </div>
-
-                        {/* Reminder */}
-                        <RowSelect
-                            icon="⏰"
-                            text={
-                                reminderMinutes === "5"
-                                    ? "5 mins before"
-                                    : reminderMinutes === "10"
-                                        ? "10 mins before"
-                                        : reminderMinutes === "30"
-                                            ? "30 mins before"
-                                            : "1 hour before"
-                            }
-                            value={reminderMinutes}
-                            onChange={(e) => setReminderMinutes(e.target.value)}
-                            options={[
-                                { value: "5", label: "5 mins before" },
-                                { value: "10", label: "10 mins before" },
-                                { value: "30", label: "30 mins before" },
-                                { value: "60", label: "1 hour before" },
-                            ]}
+                    {/* Location */}
+                    <Row>
+                        <input
+                            placeholder="Location"
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            className="w-full text-[13px] outline-none text-[#4E7E84]"
                         />
+                    </Row>
 
-                        {/* Repeat */}
-                        <RowSelect
-                            icon="🔁"
-                            text={
-                                repeat === "none"
-                                    ? "Don't repeat"
-                                    : repeat === "daily"
-                                        ? "Every day"
-                                        : "Every week"
-                            }
-                            value={repeat}
-                            onChange={(e) => setRepeat(e.target.value)}
-                            options={[
-                                { value: "none", label: "Don't repeat" },
-                                { value: "daily", label: "Every day" },
-                                { value: "weekly", label: "Every week" },
-                            ]}
+                    {/* Reminder */}
+                    <Row>
+                        <select value={reminder} onChange={(e) => setReminder(e.target.value)} className="w-full text-[13px] outline-none">
+                            <option value="5">5 mins before</option>
+                            <option value="10">10 mins before</option>
+                            <option value="30">30 mins before</option>
+                            <option value="60">1 hour before</option>
+                        </select>
+                    </Row>
+
+                    {/* Repeat */}
+                    <Row>
+                        <select value={repeat} onChange={(e) => setRepeat(e.target.value)} className="w-full text-[13px] outline-none">
+                            <option value="none">Don't repeat</option>
+                            <option value="daily">Every day</option>
+                            <option value="weekly">Every week</option>
+                        </select>
+                    </Row>
+
+                    {/* Notes */}
+                    <Row>
+                        <textarea
+                            placeholder="Notes"
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            className="w-full text-[13px] resize-none outline-none text-[#4E7E84]"
                         />
+                    </Row>
 
-                        {/* Notes */}
-                        <div className="flex items-start gap-3 pt-[6px]">
-                            <span className="mt-[3px] text-[16px]">📝</span>
-                            <textarea
-                                rows={2}
-                                className="flex-1 resize-none border-none bg-transparent text-[13px] text-[#4E7E84] outline-none placeholder:text-[#A0B9BD]"
-                                placeholder="Notes"
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                            />
-                        </div>
-                    </div>
-
-                    {/* Buttons bottom */}
-                    <div className="mt-3 flex justify-end gap-4">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="border-0 bg-transparent text-[13px] font-medium text-[#7BA7AC]"
-                        >
+                    {/* Action buttons */}
+                    <div className="flex justify-end gap-5 text-[13px]">
+                        <button type="button" onClick={smoothClose} className="text-[#7BA7AC]">
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            disabled={saveDisabled}
-                            className={`rounded-[16px] px-6 py-2 text-[13px] font-semibold text-white transition-all ${
-                                saveDisabled
-                                    ? "bg-[#00C5C7]/60 cursor-not-allowed"
-                                    : "bg-[#00C5C7] shadow-[0_6px_18px_rgba(0,197,199,0.45)] active:scale-[0.97]"
-                            }`}
+                            disabled={!title.trim()}
+                            className="px-6 py-2 rounded-[14px] text-white bg-[#00C5C7] font-semibold shadow-md disabled:opacity-40"
                         >
-                            {isSaving ? (
-                                <div className="flex items-center justify-center gap-2">
-                                    <span className="inline-block h-[14px] w-[14px] animate-spin rounded-full border-[2px] border-white/60 border-t-transparent" />
-                                    <span>Saving...</span>
-                                </div>
-                            ) : (
-                                "Save"
-                            )}
+                            Save
                         </button>
                     </div>
                 </form>
             </div>
-        </div>
-    );
-}
 
-/** RowSelect – fake row that opens a native <select> */
-function RowSelect({ icon, text, value, onChange, options }) {
-    return (
-        <div className="relative flex items-center gap-3 border-b border-[#E1F1F3] pb-[8px] pt-[4px]">
-            <span className="text-[16px]">{icon}</span>
-            <span className="text-[13px] text-[#4E7E84]">{text}</span>
-
-            <select
-                value={value}
-                onChange={onChange}
-                className="absolute inset-0 cursor-pointer opacity-0"
-            >
-                {options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                    </option>
-                ))}
-            </select>
-        </div>
+            {/* CATEGORY SUBPAGE */}
+            {showCategoryPage && (
+                <CategoryPage
+                    currentSelection={{
+                        category: selectedCategory,
+                        subcategory: selectedSubcategory
+                    }}
+                    onSelect={({ category, subcategory }) => {
+                        setSelectedCategory(category);
+                        setSelectedSubcategory(subcategory || null);
+                        setShowCategoryPage(false);
+                    }}
+                    onClose={() => setShowCategoryPage(false)}
+                />
+            )}
+        </>
     );
 }

@@ -35,8 +35,8 @@ export default function ScheduleTimeline({ items }) {
     if (!data.length) {
         return (
             <div className="rounded-[22px] bg-[#F2FDFF] px-4 py-5 text-[14px] text-[#4E7E84]">
-                No events yet. Create an <span className="font-semibold">Event</span> from
-                the + button to see it in your schedule.
+                No events on this day. Get events extracted from handouts or create one from
+                the + button to update your schedule.
             </div>
         );
     }
