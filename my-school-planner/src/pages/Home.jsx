@@ -1,79 +1,63 @@
-// src/pages/Home.jsx
 import { useState, useEffect } from "react";
-import { createTask, getTasks } from "../services/tasks";
+import { getTasks } from "../services/tasks";
+import { getEvents } from "../services/events";
+
 import AddTaskButton from "../components/AddTaskButton";
 import SegmentedTabs from "../components/SegmentedTabs";
 import UpcomingTaskCard from "../components/TaskCard";
 import TipMessage from "../components/TipMessage";
+import ScheduleTimeline from "../components/ScheduleTimeline";
+import TaskModal from "../components/TaskModal";
+import DateHeader from "../components/DateHeader"; // ⬅ NEW
+
+function formatTime12h(t) {
+    if (!t) return "";
+    const [hStr, mStr] = t.split(":");
+    let h = parseInt(hStr, 10);
+    const suffix = h >= 12 ? "PM" : "AM";
+    if (h === 0) h = 12;
+    else if (h > 12) h -= 12;
+    return `${h}:${mStr} ${suffix}`;
+}
+
+const sameDay = (d1, d2) =>
+    new Date(d1).toDateString() === new Date(d2).toDateString();
+
+function mapEvents(events, selectedDate) {
+    return events
+        .filter(e => sameDay(e.start_date, selectedDate))
+        .map(e => ({
+            id: e.id,
+            start: e.is_all_day ? "All day" : formatTime12h(e.start_time),
+            end: e.is_all_day ? "" : formatTime12h(e.end_time),
+            title: e.title || "Untitled event",
+        }));
+}
 
 export default function Home() {
-    const [title, setTitle] = useState("");
-    const [date, setDate] = useState("");
-    const [time, setTime] = useState("");
-    const [categoryId, setCategoryId] = useState("");
-    const [notes, setNotes] = useState("");
     const [tasks, setTasks] = useState([]);
-    const [showAddSheet, setShowAddSheet] = useState(false);
+    const [events, setEvents] = useState([]);
+    const [showTaskModal, setShowTaskModal] = useState(false);
     const [showTip, setShowTip] = useState(true);
 
-    // Load tasks from backend
-    useEffect(() => {
-        async function loadTasks() {
-            const data = await getTasks();
-            setTasks(data || []);
-        }
-        loadTasks();
-    }, []);
+    const [selectedDate, setSelectedDate] = useState(new Date()); // ⬅ NEW
 
-    function resetForm() {
-        setTitle("");
-        setDate("");
-        setTime("");
-        setCategoryId("");
-        setNotes("");
-    }
-
-    // Create Task
-    async function handleCreateTask(e) {
-        if (e) e.preventDefault();
-
+    async function refreshData() {
         try {
-            await createTask({
-                title,
-                date,
-                time,
-                category_id: categoryId,
-                notes,
-            });
-
-            const data = await getTasks(); // refresh
-            setTasks(data || []);
-
-            resetForm();
-            setShowAddSheet(false);
-            alert("Task created!");
+            const [tasksData, eventsData] = await Promise.all([getTasks(), getEvents()]);
+            setTasks(tasksData || []);
+            setEvents(eventsData || []);
         } catch (err) {
             console.error(err);
-            alert("Error creating task — check console");
         }
     }
 
-    function truncate(text, max = 60) {
-        if (!text) return "";
-        return text.length > max ? text.slice(0, max) + "..." : text;
-    }
+    useEffect(() => {
+        refreshData();
+    }, []);
 
-    function formatTime(t) {
-        if (!t) return "";
-        const [hStr, mStr] = t.split(":");
-        let h = parseInt(hStr, 10);
-        const suffix = h >= 12 ? "PM" : "AM";
-        if (h === 0) h = 12;
-        else if (h > 12) h -= 12;
-        return `${h}:${mStr} ${suffix}`;
-    }
+    const scheduleItems = mapEvents(events, selectedDate);
 
-    // ----- Tab contents for SegmentedTabs -----
     const plannerTabs = [
         {
             id: "overview",
@@ -86,9 +70,7 @@ export default function Home() {
                     </div>
                     <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
                         <div className="mb-2 text-[24px]">📋</div>
-                        <div className="text-[14px] text-[#4E7E84]">
-                            {tasks.length || 0} tasks
-                        </div>
+                        <div className="text-[14px] text-[#4E7E84]">{tasks.length} tasks</div>
                     </div>
                     <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
                         <div className="mb-2 text-[24px]">🔔</div>
@@ -100,39 +82,35 @@ export default function Home() {
         {
             id: "schedule",
             label: "Schedule",
-            content: (
-                <div className="rounded-[22px] bg-[#F2FDFF] px-4 py-5 text-[14px] text-[#4E7E84]">
-                    Schedule view coming soon.
-                </div>
-            ),
+            content: <ScheduleTimeline items={scheduleItems.length ? scheduleItems : undefined} />,
         },
         {
             id: "todos",
             label: "To-dos",
             content: (
                 <div className="space-y-2 rounded-[22px] bg-[#F2FDFF] px-4 py-4 text-[14px] text-[#4E7E84]">
-                    {tasks.length === 0 && (
-                        <p className="m-0 text-[#7BA7AC]">
-                            No to-dos yet. Tap the + button to add one!
-                        </p>
-                    )}
-
-                    {tasks.map((t) => (
-                        <div
-                            key={t.id}
-                            className="flex items-center justify-between rounded-[16px] bg-white px-3 py-2"
-                        >
-                            <div className="flex items-center gap-2">
-                                <span className="h-3 w-3 rounded-full border-[3px] border-[#57B7FF]" />
-                                <span className="text-[14px] font-semibold text-[#035C67]">
-                                    {t.title || "Untitled"}
+                    {tasks
+                        .filter(t => sameDay(t.date, selectedDate)) // ⬅ Only today's tasks
+                        .map(t => (
+                            <div
+                                key={t.id}
+                                className="flex items-center justify-between rounded-[16px] bg-white px-3 py-2"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <span className="h-3 w-3 rounded-full border-[3px] border-[#57B7FF]" />
+                                    <span className="text-[14px] font-semibold text-[#035C67]">
+                                        {t.title}
+                                    </span>
+                                </div>
+                                <span className="text-[12px] font-medium text-[#FF6B6B]">
+                                    {formatTime12h(t.time)}
                                 </span>
                             </div>
-                            <span className="text-[12px] font-medium text-[#FF6B6B]">
-                                {formatTime(t.time)}
-                            </span>
-                        </div>
-                    ))}
+                        ))}
+
+                    {tasks.filter(t => sameDay(t.date, selectedDate)).length === 0 && (
+                        <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
+                    )}
                 </div>
             ),
         },
@@ -140,23 +118,17 @@ export default function Home() {
 
     return (
         <>
-            <div className="min-h-screen bg-white px-5">
+            <div className="min-h-screen bg-white px-5 pb-[140px]">
                 {/* HEADER */}
                 <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 text-xl font-extrabold text-[#017484]">
-                            Hey Ashley! 👋
-                        </h2>
-                        <p className="m-0 text-sm font-medium text-[#4E7E84]">
-                            Ready to be productive?
-                        </p>
+                        <h2 className="m-0 text-xl font-bold text-[#086C76]">Hey Ashley! 👋</h2>
+                        <p className="m-0 text-[13px] font-medium text-[#086C76]">Ready to be productive?</p>
                     </div>
-
-                    {/* Avatar placeholder */}
                     <div className="ml-auto h-11 w-11 rounded-full border-[3px] border-[#E6FAFF] bg-[#F5D9E6]" />
                 </div>
 
-                {/* TIP MESSAGE (chatbot info) */}
+                {/* TIP */}
                 {showTip && (
                     <TipMessage
                         icon="🔁"
@@ -166,113 +138,37 @@ export default function Home() {
                     />
                 )}
 
+                {/* 🗓️ DATE NAVIGATION */}
+                <DateHeader selectedDate={selectedDate} onChange={setSelectedDate} />
+
                 {/* UPCOMING */}
                 <div className="mb-3">
-                    <h3 className="m-0 text-[22px] font-extrabold text-[#017484]">
-                        Upcoming
-                    </h3>
+                    <h3 className="m-0 text-lg font-semibold text-[#017484]">Upcoming</h3>
                 </div>
 
                 <div className="mb-6 space-y-3">
                     {tasks.map((t) => (
                         <UpcomingTaskCard
                             key={t.id}
-                            title={t.title || "Untitled task"}
-                            notes={t.notes ? truncate(t.notes) : ""}
-                            timeLabel={formatTime(t.time)}
+                            title={t.title}
+                            notes={t.notes}
+                            timeLabel={formatTime12h(t.time)}
                             status="To-do"
                         />
                     ))}
-
-                    {tasks.length === 0 && (
-                        <p className="mt-1 text-[14px] text-[#7BA7AC]">
-                            No tasks yet. Tap the + button to add your first task!
-                        </p>
-                    )}
                 </div>
 
                 {/* PLANNER */}
                 <div className="mb-3">
-                    <h3 className="m-0 text-[22px] font-extrabold text-[#017484]">
-                        Planner
-                    </h3>
+                    <h3 className="m-0 text-lg font-semibold text-[#017484]">Planner</h3>
                 </div>
 
                 <SegmentedTabs tabs={plannerTabs} defaultTabId="overview" />
             </div>
 
-            {/* Floating Add Task Button */}
-            <AddTaskButton onClick={() => setShowAddSheet(true)} />
+            <AddTaskButton onClick={() => setShowTaskModal(true)} />
 
-            {/* Add Task Sheet */}
-            {showAddSheet && (
-                <div className="fixed inset-0 z-[400] flex items-end justify-center bg-black/20">
-                    <div className="w-full max-w-[430px] rounded-t-[24px] bg-white px-5 pb-6 pt-4">
-                        <div className="mb-3 flex items-center">
-                            <h3 className="m-0 text-[18px] font-bold text-[#017484]">
-                                New Task
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    resetForm();
-                                    setShowAddSheet(false);
-                                }}
-                                className="ml-auto border-0 bg-transparent text-[22px] text-[#7BA7AC]"
-                            >
-                                ×
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleCreateTask} className="space-y-3">
-                            <input
-                                placeholder="Task title"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                required
-                                className="w-full rounded-[10px] border border-[#D6EDEE] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#00C5C7]"
-                            />
-
-                            <div className="flex gap-2">
-                                <input
-                                    type="date"
-                                    value={date}
-                                    onChange={(e) => setDate(e.target.value)}
-                                    className="flex-1 rounded-[10px] border border-[#D6EDEE] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#00C5C7]"
-                                />
-                                <input
-                                    type="time"
-                                    value={time}
-                                    onChange={(e) => setTime(e.target.value)}
-                                    className="flex-1 rounded-[10px] border border-[#D6EDEE] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#00C5C7]"
-                                />
-                            </div>
-
-                            <input
-                                placeholder="Category ID (UUID)"
-                                value={categoryId}
-                                onChange={(e) => setCategoryId(e.target.value)}
-                                className="w-full rounded-[10px] border border-[#D6EDEE] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#00C5C7]"
-                            />
-
-                            <textarea
-                                placeholder="Notes"
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                rows={3}
-                                className="w-full resize-none rounded-[10px] border border-[#D6EDEE] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#00C5C7]"
-                            />
-
-                            <button
-                                type="submit"
-                                className="w-full rounded-[18px] bg-[#00C5C7] py-3 text-[15px] font-bold text-white"
-                            >
-                                Create Task
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+            {showTaskModal && <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />}
         </>
     );
 }

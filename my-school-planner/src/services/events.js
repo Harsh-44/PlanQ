@@ -1,4 +1,4 @@
-import { supabase } from './library/supabase'
+import { supabase } from '../library/supabase'
 
 /**
  * Create a new event in the database.

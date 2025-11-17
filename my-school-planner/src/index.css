@@ -19,3 +19,58 @@ body {
 #root {
   @apply w-full max-w-[430px] min-h-screen bg-white relative;
 }
+
+/* Slide animations for DateHeader */
+@keyframes date-slide-left {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-12px);
+    opacity: 0.7;
+  }
+}
+
+@keyframes date-slide-right {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(12px);
+    opacity: 0.7;
+  }
+}
+
+.animate-slide-left {
+  animation: date-slide-left 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.animate-slide-right {
+  animation: date-slide-right 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.sub-animate {
+  overflow: hidden;
+  transition:
+          max-height 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+          opacity 0.25s ease,
+          transform 0.25s ease;
+}
+
+.sub-open {
+  max-height: 200px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sub-closed {
+  max-height: 0px;
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+
+
+
