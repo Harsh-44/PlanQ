@@ -2,14 +2,25 @@ import { NavLink } from "react-router-dom";
 
 function linkClasses({ isActive }) {
     return [
-        "text-[#006B72] transition-transform",
+        "text-[#006B72] transition-transform duration-200",
         isActive ? "opacity-100 scale-110" : "opacity-60",
     ].join(" ");
 }
 
 export default function BottomNav() {
     return (
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-[min(430px,100vw)] h-[90px] backdrop-blur-xs bg-[#B8E7F8]/50 rounded-full flex justify-around items-center text-[26px] mb-2 z-[200]">
+        <nav
+            className="
+                fixed bottom-4 left-1/2 -translate-x-1/2
+                w-[calc(100vw-32px)] max-w-[430px]
+                h-[70px]
+                bg-[#B8E7F8]/50 backdrop-blur-sm
+                rounded-full
+                flex justify-around items-center
+                text-xl
+                z-[200]s
+            "
+        >
             <NavLink to="/" end className={linkClasses}>
                 🏠
             </NavLink>
