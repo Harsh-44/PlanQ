@@ -42,7 +42,7 @@ export default function ScheduleTimeline({ items }) {
     }
 
     return (
-        <div className="rounded-[22px] bg-[#F2FDFF] px-3 py-4 flex">
+        <div className="px-3 py-4 flex">
             {/* LEFT: time + timeline */}
             <div className="flex flex-col gap-6 pt-1">
                 {data.map((item, index) => {
@@ -78,7 +78,7 @@ export default function ScheduleTimeline({ items }) {
                 {data.map((item) => (
                     <div
                         key={item.id}
-                        className="rounded-[22px] bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+                            className="rounded-[22px] bg-[#F5FCFF] px-4 py-3"
                     >
                         <div className="text-[13px] font-extrabold text-[#017484]">
                             {item.title}

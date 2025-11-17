@@ -2,7 +2,7 @@
 
 export default function TipMessage({ icon = "💡", title, body, onClose }) {
     return (
-        <div className="rounded-4xl bg-[#E6FAFF] px-4 py-4">
+        <div className="rounded-4xl bg-[#F5FCFF] px-4 py-4">
             {/* Top row: icon + title + close */}
             <div className="flex items-center">
                 {/* Icon bubble */}
