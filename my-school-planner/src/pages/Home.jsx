@@ -1,11 +1,12 @@
 // src/pages/Home.jsx
 import { useState, useEffect } from "react";
-import { getTasks } from "../services/tasks";
+import { getTasks, createTask, deleteTask } from "../services/tasks";
 import { getEvents } from "../services/events";
 
 import AddTaskButton from "../components/AddTaskButton";
 import SegmentedTabs from "../components/SegmentedTabs";
 import DeadlineCard from "../components/DeadlineCard.jsx";
+import TaskCard from "../components/TaskCard.jsx";
 import TipMessage from "../components/TipMessage";
 import ScheduleTimeline from "../components/ScheduleTimeline";
 import TaskModal from "../components/TaskModal";
@@ -102,9 +103,11 @@ export default function Home() {
                 />
             ),
         },
+
+        /* 🔥 UPDATED TASK TAB */
         {
-            id: "todos",
-            label: "To-dos",
+            id: "tasks",
+            label: "Tasks",
             content: (
                 <div className="space-y-2 rounded-[22px] text-[14px] text-[#4E7E84]">
                     {loading && (
@@ -125,38 +128,43 @@ export default function Home() {
                     {!loading &&
                         tasks
                             .filter((t) => sameDay(t.date, selectedDate))
-                            .sort((a, b) => a.time?.localeCompare(b.time))
-                            .map((t) => (
-                                <div
-                                    key={t.id}
-                                    style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        background: "white",
-                                        padding: "10px 14px",
-                                        borderRadius: "16px",
-                                        marginBottom: "6px",
-                                        transition: "all 0.25s ease",
+                            .map((task) => (
+                                <TaskCard
+                                    key={task.id}
+                                    task={task}
+                                    onRemove={(removedTask) => {
+
+                                        setTasks((prev) =>
+                                            prev.filter((item) => item.id !== removedTask.id)
+                                        );
+
+                                        showToast(
+                                            `Completed "${removedTask.title}"`,
+                                            async () => {
+                                                await createTask({
+                                                    title: removedTask.title,
+                                                    date: removedTask.date,
+                                                    time: removedTask.time,
+                                                    notes: removedTask.notes,
+                                                    category_id: removedTask.category_id
+                                                });
+
+                                                refreshData();
+                                            }
+                                        );
                                     }}
-                                >
-                                    <span style={{ fontWeight: 600, color: "#035C67" }}>{t.title}</span>
-                                    <span style={{ fontSize: "12px", fontWeight: 500, color: "#FF6B6B" }}>
-                                        {formatTime12h(t.time)}
-                                    </span>
-                                </div>
+                                />
                             ))}
 
-                    {!loading &&
-                        tasks.filter((t) => sameDay(t.date, selectedDate)).length === 0 && (
-                            <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
-                        )}
+                    {!loading && tasks.filter((t) => sameDay(t.date, selectedDate)).length === 0 && (
+                        <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
+                    )}
                 </div>
             ),
         },
     ];
 
-    /* ---------- FILTER DEADLINES FROM EVENTS ---------- */
+    /* ---------- FILTER DEADLINES ---------- */
     const deadlineEvents = events.filter(
         (e) => e.categories?.name?.toLowerCase() === "deadline"
     );
@@ -171,7 +179,9 @@ export default function Home() {
                 {/* HEADER */}
                 <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 text-xl font-bold text-[#086C76]">Hey Ashley! 👋</h2>
+                        <h2 className="m-0 text-xl font-bold text-[#086C76]">
+                            Hey Ashley! 👋
+                        </h2>
                         <p className="m-0 text-[13px] font-medium text-[#086C76]">
                             Ready to be productive?
                         </p>
@@ -190,7 +200,7 @@ export default function Home() {
                     />
                 )}
 
-                {/* 🔥 UPDATED DEADLINES SECTION */}
+                {/* DEADLINES */}
                 <div className="mt-3 mb-3">
                     <h3 className="m-0 text-lg font-semibold text-[#017484]">Deadlines</h3>
                 </div>
