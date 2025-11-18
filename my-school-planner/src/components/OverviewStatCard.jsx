@@ -1,6 +1,6 @@
-// src/components/PlannerStatCard.jsx
+// src/components/OverviewStatCard.jsx
 
-export default function PlannerStatCard({ icon, label, value }) {
+export default function OverviewStatCard({ icon, label, value }) {
     return (
         <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
             <img

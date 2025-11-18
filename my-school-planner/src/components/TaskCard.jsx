@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { deleteTask, createTask } from "../services/tasks";
+import { deleteTask } from "../services/tasks";
 
-export default function TaskCard({ task, onRemove, onUndo }) {
+export default function TaskCard({ task, onRemove, onUndo, onView }) {
     const [checked, setChecked] = useState(false);
 
-    async function handleToggle() {
+    async function handleToggle(e) {
+        e.stopPropagation();
         setChecked(true);
 
         setTimeout(async () => {
@@ -15,6 +16,7 @@ export default function TaskCard({ task, onRemove, onUndo }) {
 
     return (
         <div
+            onClick={() => onView && onView(task)}
             style={{
                 display: "flex",
                 alignItems: "center",
@@ -22,9 +24,9 @@ export default function TaskCard({ task, onRemove, onUndo }) {
                 background: "white",
                 padding: "14px 16px",
                 borderRadius: "18px",
-                transition: "opacity .25s ease, transform .25s ease",
+                cursor: "pointer",
                 opacity: checked ? 0 : 1,
-                transform: checked ? "translateY(6px)" : "translateY(0)",
+                transition: ".25s",
             }}
         >
             {/* CHECKBOX */}
@@ -40,22 +42,13 @@ export default function TaskCard({ task, onRemove, onUndo }) {
                     alignItems: "center",
                     background: checked ? "#52B7B0" : "transparent",
                     color: "white",
-                    fontWeight: "bold",
                     transition: ".25s",
                 }}
             >
                 {checked ? "✓" : ""}
             </button>
 
-            {/* TEXT */}
-            <span
-                style={{
-                    fontSize: "16px",
-                    fontWeight: 600,
-                    color: "#035C67",
-                    textDecoration: checked ? "line-through" : "none",
-                }}
-            >
+            <span style={{ fontSize: "16px", fontWeight: 600, color: "#035C67" }}>
                 {task.title}
             </span>
         </div>

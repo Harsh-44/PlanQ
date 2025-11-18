@@ -6,6 +6,7 @@ export default function DeadlineCard({
                                          notes,
                                          timeLabel,
                                          taskTime, // "HH:MM"
+                                         onView
                                      }) {
 
     function getUrgencyColor() {
@@ -26,8 +27,10 @@ export default function DeadlineCard({
     const urgencyColor = getUrgencyColor();
 
     return (
-        <div className="rounded-[26px] bg-[#F2FDFF] px-[18px] py-[14px] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-
+        <div
+            className="rounded-[26px] bg-[#F2FDFF] px-[18px] py-[14px] shadow-[0_2px_8px_rgba(0,0,0,0.02)] cursor-pointer"
+            onClick={() => onView && onView({ title, notes, time: timeLabel, type: "deadline" })}
+        >
             {/* HEADER */}
             <div className="mb-2 flex items-center">
                 <div className="mr-[10px] h-4 w-4 rounded-full border-[3px] border-[#57B7FF]" />

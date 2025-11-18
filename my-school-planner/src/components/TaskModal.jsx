@@ -38,7 +38,7 @@ export default function TaskModal({ onClose, refresh }) {
     const [endTime, setEndTime] = useState(getEndTime());
 
     const [location, setLocation] = useState("");
-    const [reminder, setReminder] = useState("10");
+    const [reminder, setReminder] = useState("0");
     const [repeat, setRepeat] = useState("none");
     const [notes, setNotes] = useState("");
 
@@ -282,6 +282,7 @@ export default function TaskModal({ onClose, refresh }) {
                     {/* Reminder */}
                     <Row>
                         <select value={reminder} onChange={(e) => setReminder(e.target.value)} className="w-full text-[13px] outline-none">
+                            <option value="0">Don't set</option>
                             <option value="5">5 mins before</option>
                             <option value="10">10 mins before</option>
                             <option value="30">30 mins before</option>

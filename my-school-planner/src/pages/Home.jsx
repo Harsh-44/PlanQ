@@ -11,13 +11,14 @@ import TipMessage from "../components/TipMessage";
 import ScheduleTimeline from "../components/ScheduleTimeline";
 import TaskModal from "../components/TaskModal";
 import DateHeader from "../components/DateHeader";
-import PlannerStatCard from "../components/PlannerStatCard";
+import OverviewStatCard from "../components/OverviewStatCard.jsx"; // renamed
+import DetailsModal from "../components/DetailsModal.jsx";
 
 import useToast from "../hooks/useToast";
 import Toast from "../components/Toast";
 
 // ---- ICON IMPORTS ----
-import ClassesIcon from "../assets/icons/Filled/classes_fill.svg?url";
+import ClassesIcon from "../assets/icons/Filled/classes_fill.svg?url"; // renamed meaning (now events)
 import TasksIcon from "../assets/icons/Filled/tasks_fill.svg?url";
 import RemindersIcon from "../assets/icons/Filled/reminders_fill.svg?url";
 import ChatbotIcon from "../assets/icons/Outlined/chatbot_outline.svg?url";
@@ -56,10 +57,10 @@ export default function Home() {
     const [showTip, setShowTip] = useState(true);
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [loading, setLoading] = useState(true);
+    const [selectedDetails, setSelectedDetails] = useState(null);
 
     const { toast, showToast, closeToast } = useToast();
 
-    // ---- Fetch Data ----
     async function refreshData() {
         try {
             const [tasksData, eventsData] = await Promise.all([
@@ -81,16 +82,42 @@ export default function Home() {
 
     const scheduleItems = mapEvents(events, selectedDate);
 
-    /* ---------- Planner Tabs ---------- */
+    /* ---------- OVERVIEW COUNTS ---------- */
+    const todaysTasks = tasks.filter((t) => sameDay(t.date, selectedDate));
+    const todaysEvents = events.filter((e) => sameDay(e.start_date, selectedDate));
+
+    const remindersCount =
+        [...tasks, ...events].filter((item) => item.reminder_time).length;
+
+    function pluralize(count, word) {
+        return count === 1 ? word : word + "s";
+    }
+
+
+    /* ---------- Tabs ---------- */
     const plannerTabs = [
         {
             id: "overview",
             label: "Overview",
             content: (
                 <div className="flex gap-3">
-                    <PlannerStatCard icon={ClassesIcon} label="Classes" value={3} />
-                    <PlannerStatCard icon={TasksIcon} label="Tasks" value={tasks.length} />
-                    <PlannerStatCard icon={RemindersIcon} label="Reminders" value={4} />
+                    <OverviewStatCard
+                        icon={ClassesIcon}
+                        label={pluralize(todaysEvents.length, "event")}
+                        value={todaysEvents.length}
+                    />
+
+                    <OverviewStatCard
+                        icon={TasksIcon}
+                        label={pluralize(todaysTasks.length, "task")}
+                        value={todaysTasks.length}
+                    />
+
+                    <OverviewStatCard
+                        icon={RemindersIcon}
+                        label={pluralize(remindersCount, "reminder")}
+                        value={remindersCount}
+                    />
                 </div>
             ),
         },
@@ -104,7 +131,6 @@ export default function Home() {
             ),
         },
 
-        /* 🔥 UPDATED TASK TAB */
         {
             id: "tasks",
             label: "Tasks",
@@ -126,37 +152,35 @@ export default function Home() {
                     )}
 
                     {!loading &&
-                        tasks
-                            .filter((t) => sameDay(t.date, selectedDate))
-                            .map((task) => (
-                                <TaskCard
-                                    key={task.id}
-                                    task={task}
-                                    onRemove={(removedTask) => {
+                        todaysTasks.map((task) => (
+                            <TaskCard
+                                key={task.id}
+                                task={task}
+                                onView={() => setSelectedDetails(task)}
+                                onRemove={(removedTask) => {
+                                    setTasks((prev) =>
+                                        prev.filter((item) => item.id !== removedTask.id)
+                                    );
 
-                                        setTasks((prev) =>
-                                            prev.filter((item) => item.id !== removedTask.id)
-                                        );
+                                    showToast(
+                                        `Completed "${removedTask.title}"`,
+                                        async () => {
+                                            await createTask({
+                                                title: removedTask.title,
+                                                date: removedTask.date,
+                                                time: removedTask.time,
+                                                notes: removedTask.notes,
+                                                category_id: removedTask.category_id
+                                            });
 
-                                        showToast(
-                                            `Completed "${removedTask.title}"`,
-                                            async () => {
-                                                await createTask({
-                                                    title: removedTask.title,
-                                                    date: removedTask.date,
-                                                    time: removedTask.time,
-                                                    notes: removedTask.notes,
-                                                    category_id: removedTask.category_id
-                                                });
+                                            refreshData();
+                                        }
+                                    );
+                                }}
+                            />
+                        ))}
 
-                                                refreshData();
-                                            }
-                                        );
-                                    }}
-                                />
-                            ))}
-
-                    {!loading && tasks.filter((t) => sameDay(t.date, selectedDate)).length === 0 && (
+                    {!loading && todaysTasks.length === 0 && (
                         <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
                     )}
                 </div>
@@ -164,7 +188,7 @@ export default function Home() {
         },
     ];
 
-    /* ---------- FILTER DEADLINES ---------- */
+    /* ---------- DEADLINES ---------- */
     const deadlineEvents = events.filter(
         (e) => e.categories?.name?.toLowerCase() === "deadline"
     );
@@ -227,6 +251,7 @@ export default function Home() {
                                 notes={e.notes}
                                 timeLabel={formatTime12h(e.start_time)}
                                 taskTime={e.start_time}
+                                onView={() => setSelectedDetails(e)}
                             />
                         ))
                     ) : (
@@ -248,6 +273,14 @@ export default function Home() {
 
             {showTaskModal && (
                 <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />
+            )}
+
+            {selectedDetails && (
+                <DetailsModal
+                    data={selectedDetails}
+                    onClose={() => setSelectedDetails(null)}
+                    refresh={refreshData}
+                />
             )}
 
             <Toast toast={toast} onClose={closeToast} />
