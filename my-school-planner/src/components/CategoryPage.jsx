@@ -1,6 +1,10 @@
 // src/components/CategoryPage.jsx
 import { useEffect, useState } from "react";
-import { getAll, createCategory, createSubcategory } from "../services/categoryMock";
+import {
+    getCategoriesWithSubcategories,
+    createCategory,
+    createSubcategory
+} from "../services/categories.js";
 
 export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
@@ -16,13 +20,25 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
     const [newCatColor, setNewCatColor] = useState("#57B7FF");
     const [newSubName, setNewSubName] = useState("");
 
+    // ---------------------------
+    // Load categories on mount
+    // ---------------------------
     useEffect(() => {
-        setCategories(getAll());
+        async function load() {
+            const data = await getCategoriesWithSubcategories();
+            setCategories(data);
+        }
+        load();
+
         setTimeout(() => setSlideIn(true), 15);
     }, []);
 
-    function refresh() {
-        setCategories(getAll());
+    // ---------------------------
+    // Refresh list
+    // ---------------------------
+    async function refresh() {
+        const data = await getCategoriesWithSubcategories();
+        setCategories(data);
     }
 
     function close() {
@@ -32,7 +48,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
     function selectCategory(cat) {
         if (cat.subcategories.length > 0) {
-            setExpanded(prev => prev === cat.id ? null : cat.id);
+            setExpanded(prev => (prev === cat.id ? null : cat.id));
         }
 
         setTempCategory(cat);
@@ -49,18 +65,28 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
         close();
     }
 
-    function addCategory() {
+    // ---------------------------
+    // Add Category
+    // ---------------------------
+    async function addCategory() {
         if (!newCatName.trim()) return;
-        createCategory(newCatName.trim(), newCatColor);
+
+        await createCategory(newCatName.trim(), newCatColor);
         setNewCatName("");
-        refresh();
+
+        await refresh();
     }
 
-    function addSub(catId) {
+    // ---------------------------
+    // Add Subcategory
+    // ---------------------------
+    async function addSub(catId) {
         if (!newSubName.trim()) return;
-        createSubcategory(catId, newSubName.trim());
+
+        await createSubcategory(catId, newSubName.trim());
         setNewSubName("");
-        refresh();
+
+        await refresh();
     }
 
     return (
@@ -100,7 +126,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                         <div
                             key={cat.id}
                             className={`p-4 rounded-[14px] bg-[#F4FEFF] border transition-all duration-300
-                            ${catActive ? "border-[#00C5C7] shadow" : "border-transparent"}`}
+                                ${catActive ? "border-[#00C5C7] shadow" : "border-transparent"}`}
                         >
                             {/* CATEGORY ROW */}
                             <button
@@ -117,21 +143,21 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                             {/* SUBCATEGORIES */}
                             <div
                                 className={`overflow-hidden transition-all duration-300 ease-out
-                                ${isExpanded ? "max-h-[300px] mt-3 opacity-100" : "max-h-0 opacity-0"}`}
+                                    ${isExpanded ? "max-h-[300px] mt-3 opacity-100" : "max-h-0 opacity-0"}`}
                             >
                                 <div className="flex flex-wrap gap-2">
-                                    {cat.subcategories.map(sub => {
+                                    {cat.subcategories?.map(sub => {
                                         const isActive = tempSubcategory?.id === sub.id;
                                         return (
                                             <button
                                                 key={sub.id}
                                                 onClick={() => selectSub(cat, sub)}
                                                 className={`px-3 py-[4px] rounded-full text-[11px] transition-all duration-200 
-                                                ${
-                                                    isActive
-                                                        ? "bg-[#00C5C7] text-white shadow-[0_2px_6px_rgba(0,197,199,0.25)]"
-                                                        : "bg-[#E9FBFD] text-[#017484]"
-                                                }`}
+                                                    ${
+                                                        isActive
+                                                            ? "bg-[#00C5C7] text-white shadow-[0_2px_6px_rgba(0,197,199,0.25)]"
+                                                            : "bg-[#E9FBFD] text-[#017484]"
+                                                    }`}
                                             >
                                                 {sub.name}
                                             </button>
@@ -191,11 +217,11 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                     onClick={confirmSelection}
                     disabled={!tempCategory}
                     className={`w-full py-3 rounded-[16px] text-[14px] font-semibold transition-all
-                    ${
-                        tempCategory
-                            ? "bg-[#00C5C7] text-white shadow"
-                            : "bg-[#BFDADD] text-[#6C8C90]"
-                    }`}
+                        ${
+                            tempCategory
+                                ? "bg-[#00C5C7] text-white shadow"
+                                : "bg-[#BFDADD] text-[#6C8C90]"
+                        }`}
                 >
                     Confirm
                 </button>
