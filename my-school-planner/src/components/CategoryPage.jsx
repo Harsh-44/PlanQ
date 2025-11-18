@@ -21,7 +21,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
     const [newSubName, setNewSubName] = useState("");
 
     // ---------------------------
-    // Load categories on mount
+    // Load categories (fix async)
     // ---------------------------
     useEffect(() => {
         async function load() {
@@ -29,12 +29,11 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
             setCategories(data);
         }
         load();
-
         setTimeout(() => setSlideIn(true), 15);
     }, []);
 
     // ---------------------------
-    // Refresh list
+    // Refresh categories (fix async)
     // ---------------------------
     async function refresh() {
         const data = await getCategoriesWithSubcategories();
@@ -50,7 +49,6 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
         if (cat.subcategories.length > 0) {
             setExpanded(prev => (prev === cat.id ? null : cat.id));
         }
-
         setTempCategory(cat);
         setTempSubcategory(null);
     }
@@ -66,26 +64,26 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
     }
 
     // ---------------------------
-    // Add Category
+    // Add Category (fix async)
     // ---------------------------
     async function addCategory() {
         if (!newCatName.trim()) return;
 
         await createCategory(newCatName.trim(), newCatColor);
-        setNewCatName("");
 
+        setNewCatName("");
         await refresh();
     }
 
     // ---------------------------
-    // Add Subcategory
+    // Add Subcategory (fix async)
     // ---------------------------
     async function addSub(catId) {
         if (!newSubName.trim()) return;
 
         await createSubcategory(catId, newSubName.trim());
-        setNewSubName("");
 
+        setNewSubName("");
         await refresh();
     }
 
@@ -126,7 +124,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                         <div
                             key={cat.id}
                             className={`p-4 rounded-[14px] bg-[#F4FEFF] border transition-all duration-300
-                                ${catActive ? "border-[#00C5C7] shadow" : "border-transparent"}`}
+                            ${catActive ? "border-[#00C5C7] shadow" : "border-transparent"}`}
                         >
                             {/* CATEGORY ROW */}
                             <button
@@ -143,11 +141,12 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                             {/* SUBCATEGORIES */}
                             <div
                                 className={`overflow-hidden transition-all duration-300 ease-out
-                                    ${isExpanded ? "max-h-[300px] mt-3 opacity-100" : "max-h-0 opacity-0"}`}
+                                ${isExpanded ? "max-h-[300px] mt-3 opacity-100" : "max-h-0 opacity-0"}`}
                             >
                                 <div className="flex flex-wrap gap-2">
-                                    {cat.subcategories?.map(sub => {
+                                    {cat.subcategories.map(sub => {
                                         const isActive = tempSubcategory?.id === sub.id;
+
                                         return (
                                             <button
                                                 key={sub.id}
@@ -217,11 +216,11 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                     onClick={confirmSelection}
                     disabled={!tempCategory}
                     className={`w-full py-3 rounded-[16px] text-[14px] font-semibold transition-all
-                        ${
-                            tempCategory
-                                ? "bg-[#00C5C7] text-white shadow"
-                                : "bg-[#BFDADD] text-[#6C8C90]"
-                        }`}
+                    ${
+                        tempCategory
+                            ? "bg-[#00C5C7] text-white shadow"
+                            : "bg-[#BFDADD] text-[#6C8C90]"
+                    }`}
                 >
                     Confirm
                 </button>

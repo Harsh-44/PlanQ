@@ -1,3 +1,5 @@
+import { supabase } from "../library/supabase.js";
+
 export async function createCategory(name, color) {
   const { data, error } = await supabase
     .from("categories")
@@ -52,16 +54,6 @@ export async function createSubcategory(categoryId, name) {
 }
 
 
-export async function createSubcategory(categoryId, name) {
-  const { data, error } = await supabase
-    .from("subcategories")
-    .insert([{ category_id: categoryId, name }])
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
-}
 
 
 export async function getSubcategories(categoryId) {
