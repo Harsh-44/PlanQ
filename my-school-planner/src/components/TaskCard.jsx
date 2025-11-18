@@ -1,73 +1,56 @@
-// src/components/UpcomingTaskCard.jsx
-import ClockIcon from "../assets/icons/Outlined/clock_outline.svg?url";
+import { useState } from "react";
+import { deleteTask } from "../services/tasks";
 
-export default function UpcomingTaskCard({
-                                             title,
-                                             notes,
-                                             timeLabel,
-                                             status = "To-do",
-                                             taskTime, // "HH:MM"
-                                         }) {
+export default function TaskCard({ task, onRemove, onUndo, onView }) {
+    const [checked, setChecked] = useState(false);
 
-    function getUrgencyColor() {
-        if (!taskTime) return "#2ECC71";
+    async function handleToggle(e) {
+        e.stopPropagation();
+        setChecked(true);
 
-        const [h, m] = taskTime.split(":").map(Number);
-        const now = new Date();
-        const taskDate = new Date();
-        taskDate.setHours(h, m, 0, 0);
-
-        const diffHours = (taskDate - now) / (1000 * 60 * 60);
-
-        if (diffHours <= 1) return "#FF6B6B";  // Red
-        if (diffHours <= 4) return "#F5C542";  // Yellow
-        return "#2ECC71";                     // Green
+        setTimeout(async () => {
+            await deleteTask(task.id);
+            onRemove(task);
+        }, 180);
     }
 
-    const urgencyColor = getUrgencyColor();
-
     return (
-        <div className="rounded-[26px] bg-[#F2FDFF] px-[18px] py-[14px] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-
-            {/* HEADER */}
-            <div className="mb-2 flex items-center">
-                <div className="mr-[10px] h-4 w-4 rounded-full border-[3px] border-[#57B7FF]" />
-                <div className="flex-1 text-[17px] font-bold text-[#035C67]">
-                    {title}
-                </div>
-
-                <div className="rounded-full bg-[#FFD7F5] px-[10px] py-1 text-[12px] font-semibold text-[#B1459D]">
-                    {status}
-                </div>
-            </div>
-
-            {/* NOTES */}
-            {notes && (
-                <div className="mb-2 ml-[26px] text-[13px] text-[#7BA7AC]">
-                    {notes}
-                </div>
-            )}
-
-            {/* TIME */}
-            <div
-                className="ml-[26px] flex items-center gap-[6px] text-[14px] font-semibold"
-                style={{ color: urgencyColor }}
+        <div
+            onClick={() => onView && onView(task)}
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                background: "white",
+                padding: "14px 16px",
+                borderRadius: "18px",
+                cursor: "pointer",
+                opacity: checked ? 0 : 1,
+                transition: ".25s",
+            }}
+        >
+            {/* CHECKBOX */}
+            <button
+                onClick={handleToggle}
+                style={{
+                    height: "24px",
+                    width: "24px",
+                    borderRadius: "8px",
+                    border: "3px solid #52B7B0",
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    background: checked ? "#52B7B0" : "transparent",
+                    color: "white",
+                    transition: ".25s",
+                }}
             >
-                <img
-                    src={ClockIcon}
-                    alt="Clock"
-                    className="w-[14px] h-[14px]"
-                    style={{
-                        filter:
-                            urgencyColor === "#FF6B6B"
-                                ? "invert(47%) sepia(94%) saturate(2561%) hue-rotate(347deg) brightness(101%) contrast(101%)"
-                                : urgencyColor === "#F5C542"
-                                    ? "invert(86%) sepia(49%) saturate(804%) hue-rotate(349deg) brightness(98%) contrast(93%)"
-                                    : "invert(61%) sepia(41%) saturate(656%) hue-rotate(81deg) brightness(97%) contrast(91%)",
-                    }}
-                />
-                <span>{timeLabel}</span>
-            </div>
+                {checked ? "✓" : ""}
+            </button>
+
+            <span style={{ fontSize: "16px", fontWeight: 600, color: "#035C67" }}>
+                {task.title}
+            </span>
         </div>
     );
 }
