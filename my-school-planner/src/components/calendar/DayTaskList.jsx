@@ -50,7 +50,7 @@ export default function DayTaskList({ dayLabel, grouped }) {
     const { categorySections, leftoverTasks } = grouped;
 
     return (
-        <div className="mt-4">
+        <div className="">
             {/* header "10 Mon" */}
             <div className="flex items-baseline gap-2 mb-2">
         <span className="text-[22px] font-semibold text-[#017484]">
