@@ -5,7 +5,7 @@ import { getEvents } from "../services/events";
 
 import AddTaskButton from "../components/AddTaskButton";
 import SegmentedTabs from "../components/SegmentedTabs";
-import UpcomingTaskCard from "../components/TaskCard";
+import DeadlineCard from "../components/DeadlineCard.jsx";
 import TipMessage from "../components/TipMessage";
 import ScheduleTimeline from "../components/ScheduleTimeline";
 import TaskModal from "../components/TaskModal";
@@ -16,11 +16,11 @@ import useToast from "../hooks/useToast";
 import Toast from "../components/Toast";
 
 // ---- ICON IMPORTS ----
-import ClassesIcon from "../assets/icons/Filled/classes_fill.svg";
-import TasksIcon from "../assets/icons/Filled/tasks_fill.svg";
-import RemindersIcon from "../assets/icons/Filled/reminders_fill.svg";
-import ChatbotIcon from "../assets/icons/Outlined/chatbot_outline.svg";
-import CloseIcon from "../assets/icons/Outlined/close_circled_outline.svg";
+import ClassesIcon from "../assets/icons/Filled/classes_fill.svg?url";
+import TasksIcon from "../assets/icons/Filled/tasks_fill.svg?url";
+import RemindersIcon from "../assets/icons/Filled/reminders_fill.svg?url";
+import ChatbotIcon from "../assets/icons/Outlined/chatbot_outline.svg?url";
+import CloseIcon from "../assets/icons/Outlined/close_circled_outline.svg?url";
 
 /* ---------- Helpers ---------- */
 function formatTime12h(t) {
@@ -55,7 +55,6 @@ export default function Home() {
     const [showTip, setShowTip] = useState(true);
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [loading, setLoading] = useState(true);
-    const [removedAnim, setRemovedAnim] = useState(null);
 
     const { toast, showToast, closeToast } = useToast();
 
@@ -81,26 +80,7 @@ export default function Home() {
 
     const scheduleItems = mapEvents(events, selectedDate);
 
-    // ---- Complete Task ----
-    function completeTask(task) {
-        setRemovedAnim(task.id);
-
-        setTimeout(() => {
-            const updated = tasks.filter((t) => t.id !== task.id);
-            setTasks(updated);
-
-            showToast(`Completed "${task.title}"`, () => undo(task));
-        }, 220);
-
-        if (navigator?.vibrate) navigator.vibrate(15);
-    }
-
-    function undo(task) {
-        setRemovedAnim(null);
-        setTasks((prev) => [...prev, task].sort((a, b) => a.id - b.id));
-    }
-
-    /* ---------- Planner Tabs (unchanged except icons) ---------- */
+    /* ---------- Planner Tabs ---------- */
     const plannerTabs = [
         {
             id: "overview",
@@ -158,51 +138,10 @@ export default function Home() {
                                         borderRadius: "16px",
                                         marginBottom: "6px",
                                         transition: "all 0.25s ease",
-                                        opacity: removedAnim === t.id ? 0 : 1,
-                                        transform: `translateY(${
-                                            removedAnim === t.id ? "8px" : "0"
-                                        })`,
                                     }}
                                 >
-                                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                        <button
-                                            onClick={() => completeTask(t)}
-                                            style={{
-                                                height: "24px",
-                                                width: "24px",
-                                                background:
-                                                    removedAnim === t.id ? "#00C5C7" : "transparent",
-                                                border: "3px solid #57B7FF",
-                                                borderRadius: "6px",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                                fontSize: "14px",
-                                                color: "#fff",
-                                                transition: "all 0.25s ease",
-                                            }}
-                                        >
-                                            {removedAnim === t.id ? "✓" : ""}
-                                        </button>
-
-                                        <span
-                                            style={{
-                                                fontSize: "14px",
-                                                fontWeight: 600,
-                                                color: "#035C67",
-                                            }}
-                                        >
-                                            {t.title}
-                                        </span>
-                                    </div>
-
-                                    <span
-                                        style={{
-                                            fontSize: "12px",
-                                            fontWeight: 500,
-                                            color: "#FF6B6B",
-                                        }}
-                                    >
+                                    <span style={{ fontWeight: 600, color: "#035C67" }}>{t.title}</span>
+                                    <span style={{ fontSize: "12px", fontWeight: 500, color: "#FF6B6B" }}>
                                         {formatTime12h(t.time)}
                                     </span>
                                 </div>
@@ -217,15 +156,22 @@ export default function Home() {
         },
     ];
 
+    /* ---------- FILTER DEADLINES FROM EVENTS ---------- */
+    const deadlineEvents = events.filter(
+        (e) => e.categories?.name?.toLowerCase() === "deadline"
+    );
+
+    const sortedDeadlines = deadlineEvents.sort(
+        (a, b) => (a.start_time || "").localeCompare(b.start_time || "")
+    );
+
     return (
         <>
             <div className="min-h-screen bg-white px-5 pb-[140px]">
                 {/* HEADER */}
                 <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 text-xl font-bold text-[#086C76]">
-                            Hey Ashley! 👋
-                        </h2>
+                        <h2 className="m-0 text-xl font-bold text-[#086C76]">Hey Ashley! 👋</h2>
                         <p className="m-0 text-[13px] font-medium text-[#086C76]">
                             Ready to be productive?
                         </p>
@@ -244,9 +190,9 @@ export default function Home() {
                     />
                 )}
 
-                {/* UPCOMING */}
+                {/* 🔥 UPDATED DEADLINES SECTION */}
                 <div className="mt-3 mb-3">
-                    <h3 className="m-0 text-lg font-semibold text-[#017484]">Upcoming</h3>
+                    <h3 className="m-0 text-lg font-semibold text-[#017484]">Deadlines</h3>
                 </div>
 
                 <div className="space-y-3">
@@ -263,18 +209,18 @@ export default function Home() {
                                 }}
                             />
                         </div>
-                    ) : tasks.length > 0 ? (
-                        tasks.map((t) => (
-                            <UpcomingTaskCard
-                                title="English Assignment"
-                                notes="Finish essay"
-                                timeLabel="3:00 PM"
-                                taskTime="15:00"   // <-- required for urgency calc
+                    ) : sortedDeadlines.length > 0 ? (
+                        sortedDeadlines.map((e) => (
+                            <DeadlineCard
+                                key={e.id}
+                                title={e.title}
+                                notes={e.notes}
+                                timeLabel={formatTime12h(e.start_time)}
+                                taskTime={e.start_time}
                             />
-
                         ))
                     ) : (
-                        <p className="text-[#7BA7AC] text-[13px]">No upcoming tasks found.</p>
+                        <p className="text-[#7BA7AC] text-[13px]">No deadlines yet.</p>
                     )}
                 </div>
 

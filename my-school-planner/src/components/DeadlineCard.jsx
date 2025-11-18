@@ -1,27 +1,26 @@
-// src/components/UpcomingTaskCard.jsx
+// src/components/DeadlineCard.jsx
 import ClockIcon from "../assets/icons/Outlined/clock_outline.svg?url";
 
-export default function UpcomingTaskCard({
-                                             title,
-                                             notes,
-                                             timeLabel,
-                                             status = "To-do",
-                                             taskTime, // "HH:MM"
-                                         }) {
+export default function DeadlineCard({
+                                         title,
+                                         notes,
+                                         timeLabel,
+                                         taskTime, // "HH:MM"
+                                     }) {
 
     function getUrgencyColor() {
         if (!taskTime) return "#2ECC71";
 
         const [h, m] = taskTime.split(":").map(Number);
         const now = new Date();
-        const taskDate = new Date();
-        taskDate.setHours(h, m, 0, 0);
+        const deadline = new Date();
+        deadline.setHours(h, m, 0, 0);
 
-        const diffHours = (taskDate - now) / (1000 * 60 * 60);
+        const diffHours = (deadline - now) / (1000 * 60 * 60);
 
-        if (diffHours <= 1) return "#FF6B6B";  // Red
-        if (diffHours <= 4) return "#F5C542";  // Yellow
-        return "#2ECC71";                     // Green
+        if (diffHours <= 1) return "#FF6B6B"; // Red
+        if (diffHours <= 4) return "#F5C542"; // Yellow
+        return "#2ECC71"; // Green
     }
 
     const urgencyColor = getUrgencyColor();
@@ -32,12 +31,10 @@ export default function UpcomingTaskCard({
             {/* HEADER */}
             <div className="mb-2 flex items-center">
                 <div className="mr-[10px] h-4 w-4 rounded-full border-[3px] border-[#57B7FF]" />
-                <div className="flex-1 text-[17px] font-bold text-[#035C67]">
-                    {title}
-                </div>
+                <div className="flex-1 text-[17px] font-bold text-[#035C67]">{title}</div>
 
                 <div className="rounded-full bg-[#FFD7F5] px-[10px] py-1 text-[12px] font-semibold text-[#B1459D]">
-                    {status}
+                    Deadline
                 </div>
             </div>
 
