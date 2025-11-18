@@ -1,3 +1,4 @@
+// src/pages/Home.jsx
 import { useState, useEffect } from "react";
 import { getTasks } from "../services/tasks";
 import { getEvents } from "../services/events";
@@ -9,11 +10,19 @@ import TipMessage from "../components/TipMessage";
 import ScheduleTimeline from "../components/ScheduleTimeline";
 import TaskModal from "../components/TaskModal";
 import DateHeader from "../components/DateHeader";
+import PlannerStatCard from "../components/PlannerStatCard";
 
 import useToast from "../hooks/useToast";
 import Toast from "../components/Toast";
 
-// -------- Helpers --------
+// ---- ICON IMPORTS ----
+import ClassesIcon from "../assets/icons/Filled/classes_fill.svg";
+import TasksIcon from "../assets/icons/Filled/tasks_fill.svg";
+import RemindersIcon from "../assets/icons/Filled/reminders_fill.svg";
+import ChatbotIcon from "../assets/icons/Outlined/chatbot_outline.svg";
+import CloseIcon from "../assets/icons/Outlined/close_circled_outline.svg";
+
+/* ---------- Helpers ---------- */
 function formatTime12h(t) {
     if (!t) return "";
     const [hStr, mStr] = t.split(":");
@@ -29,8 +38,8 @@ const sameDay = (d1, d2) =>
 
 function mapEvents(events, selectedDate) {
     return events
-        .filter(e => sameDay(e.start_date, selectedDate))
-        .map(e => ({
+        .filter((e) => sameDay(e.start_date, selectedDate))
+        .map((e) => ({
             id: e.id,
             start: e.is_all_day ? "All day" : formatTime12h(e.start_time),
             end: e.is_all_day ? "" : formatTime12h(e.end_time),
@@ -38,9 +47,8 @@ function mapEvents(events, selectedDate) {
         }));
 }
 
-// -------- Component --------
+/* ---------- Page Component ---------- */
 export default function Home() {
-
     const [tasks, setTasks] = useState([]);
     const [events, setEvents] = useState([]);
     const [showTaskModal, setShowTaskModal] = useState(false);
@@ -51,8 +59,7 @@ export default function Home() {
 
     const { toast, showToast, closeToast } = useToast();
 
-
-    // Fetch data
+    // ---- Fetch Data ----
     async function refreshData() {
         try {
             const [tasksData, eventsData] = await Promise.all([
@@ -74,12 +81,12 @@ export default function Home() {
 
     const scheduleItems = mapEvents(events, selectedDate);
 
-    // --- Complete Task ---
+    // ---- Complete Task ----
     function completeTask(task) {
         setRemovedAnim(task.id);
 
         setTimeout(() => {
-            const updated = tasks.filter(t => t.id !== task.id);
+            const updated = tasks.filter((t) => t.id !== task.id);
             setTasks(updated);
 
             showToast(`Completed "${task.title}"`, () => undo(task));
@@ -90,137 +97,150 @@ export default function Home() {
 
     function undo(task) {
         setRemovedAnim(null);
-        setTasks(prev => [...prev, task].sort((a,b)=>a.id-b.id));
+        setTasks((prev) => [...prev, task].sort((a, b) => a.id - b.id));
     }
 
-    // -------- Planner Tabs --------
+    /* ---------- Planner Tabs (unchanged except icons) ---------- */
     const plannerTabs = [
         {
             id: "overview",
             label: "Overview",
             content: (
                 <div className="flex gap-3">
-                    <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
-                        <div className="mb-2 text-[24px]">🔖</div>
-                        <div className="text-[14px] text-[#4E7E84]">3 Classes</div>
-                    </div>
-                    <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
-                        <div className="mb-2 text-[24px]">📋</div>
-                        <div className="text-[14px] text-[#4E7E84]">{tasks.length} tasks</div>
-                    </div>
-                    <div className="flex-1 rounded-[22px] bg-[#F2FDFF] px-3 py-[14px]">
-                        <div className="mb-2 text-[24px]">🔔</div>
-                        <div className="text-[14px] text-[#4E7E84]">4 reminders</div>
-                    </div>
+                    <PlannerStatCard icon={ClassesIcon} label="Classes" value={3} />
+                    <PlannerStatCard icon={TasksIcon} label="Tasks" value={tasks.length} />
+                    <PlannerStatCard icon={RemindersIcon} label="Reminders" value={4} />
                 </div>
             ),
         },
         {
             id: "schedule",
             label: "Schedule",
-            content: <ScheduleTimeline items={scheduleItems.length ? scheduleItems : undefined} />,
+            content: (
+                <ScheduleTimeline
+                    items={scheduleItems.length ? scheduleItems : undefined}
+                />
+            ),
         },
         {
             id: "todos",
             label: "To-dos",
             content: (
                 <div className="space-y-2 rounded-[22px] text-[14px] text-[#4E7E84]">
-
                     {loading && (
-                        <div style={{
-                            display: "flex",
-                            justifyContent: "center",
-                            padding: "28px 0",
-                        }}>
-                            <div style={{
-                                width: "28px",
-                                height: "28px",
-                                border: "4px solid #DFF7F8",
-                                borderTopColor: "#00C5C7",
-                                borderRadius: "50%",
-                                animation: "spinAnim 0.8s linear infinite",
-                            }}/>
+                        <div className="flex justify-center py-7">
+                            <div
+                                style={{
+                                    width: "28px",
+                                    height: "28px",
+                                    border: "4px solid #DFF7F8",
+                                    borderTopColor: "#00C5C7",
+                                    borderRadius: "50%",
+                                    animation: "spinAnim 0.8s linear infinite",
+                                }}
+                            />
                         </div>
                     )}
 
-                    {!loading && tasks
-                        .filter(t => sameDay(t.date, selectedDate))
-                        .sort((a, b) => a.time?.localeCompare(b.time))
-                        .map(t => (
-                            <div
-                                key={t.id}
-                                style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                    background: "white",
-                                    padding: "10px 14px",
-                                    borderRadius: "16px",
-                                    marginBottom: "6px",
-                                    transition: "all 0.25s ease",
-                                    opacity: removedAnim === t.id ? 0 : 1,
-                                    transform: `translateY(${removedAnim === t.id ? "8px" : "0"})`,
-                                }}
-                            >
-                                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                    <button
-                                        onClick={() => completeTask(t)}
+                    {!loading &&
+                        tasks
+                            .filter((t) => sameDay(t.date, selectedDate))
+                            .sort((a, b) => a.time?.localeCompare(b.time))
+                            .map((t) => (
+                                <div
+                                    key={t.id}
+                                    style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        background: "white",
+                                        padding: "10px 14px",
+                                        borderRadius: "16px",
+                                        marginBottom: "6px",
+                                        transition: "all 0.25s ease",
+                                        opacity: removedAnim === t.id ? 0 : 1,
+                                        transform: `translateY(${
+                                            removedAnim === t.id ? "8px" : "0"
+                                        })`,
+                                    }}
+                                >
+                                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                        <button
+                                            onClick={() => completeTask(t)}
+                                            style={{
+                                                height: "24px",
+                                                width: "24px",
+                                                background:
+                                                    removedAnim === t.id ? "#00C5C7" : "transparent",
+                                                border: "3px solid #57B7FF",
+                                                borderRadius: "6px",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                fontSize: "14px",
+                                                color: "#fff",
+                                                transition: "all 0.25s ease",
+                                            }}
+                                        >
+                                            {removedAnim === t.id ? "✓" : ""}
+                                        </button>
+
+                                        <span
+                                            style={{
+                                                fontSize: "14px",
+                                                fontWeight: 600,
+                                                color: "#035C67",
+                                            }}
+                                        >
+                                            {t.title}
+                                        </span>
+                                    </div>
+
+                                    <span
                                         style={{
-                                            height: "24px",
-                                            width: "24px",
-                                            background: removedAnim === t.id ? "#00C5C7" : "transparent",
-                                            border: "3px solid #57B7FF",
-                                            borderRadius: "6px",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            fontSize: "14px",
-                                            color: "#fff",
-                                            transition: "all 0.25s ease",
+                                            fontSize: "12px",
+                                            fontWeight: 500,
+                                            color: "#FF6B6B",
                                         }}
                                     >
-                                        {removedAnim === t.id ? "✓" : ""}
-                                    </button>
-
-                                    <span style={{ fontSize: "14px", fontWeight: 600, color: "#035C67" }}>
-                                        {t.title}
+                                        {formatTime12h(t.time)}
                                     </span>
                                 </div>
+                            ))}
 
-                                <span style={{ fontSize: "12px", fontWeight: 500, color: "#FF6B6B" }}>
-                                    {formatTime12h(t.time)}
-                                </span>
-                            </div>
-                        ))}
-
-                    {!loading && tasks.filter(t => sameDay(t.date, selectedDate)).length === 0 && (
-                        <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
-                    )}
+                    {!loading &&
+                        tasks.filter((t) => sameDay(t.date, selectedDate)).length === 0 && (
+                            <p className="text-[#7BA7AC] text-[13px]">No tasks for this day.</p>
+                        )}
                 </div>
             ),
         },
     ];
 
-
     return (
         <>
             <div className="min-h-screen bg-white px-5 pb-[140px]">
-
                 {/* HEADER */}
                 <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 text-xl font-bold text-[#086C76]">Hey Ashley! 👋</h2>
-                        <p className="m-0 text-[13px] font-medium text-[#086C76]">Ready to be productive?</p>
+                        <h2 className="m-0 text-xl font-bold text-[#086C76]">
+                            Hey Ashley! 👋
+                        </h2>
+                        <p className="m-0 text-[13px] font-medium text-[#086C76]">
+                            Ready to be productive?
+                        </p>
                     </div>
                     <div className="ml-auto h-11 w-11 rounded-full border-[3px] border-[#E6FAFF] bg-[#F5D9E6]" />
                 </div>
 
+                {/* TIP */}
                 {showTip && (
                     <TipMessage
-                        icon="🔁"
                         title="Get help, stay on track"
-                        body="head over to the chatbot to upload your schedule to extract deadlines, or quickly add tasks (and more!)"
+                        body="Head over to the chatbot to upload your schedule to extract deadlines, or quickly add tasks."
                         onClose={() => setShowTip(false)}
+                        icon={ChatbotIcon}
+                        closeIcon={CloseIcon}
                     />
                 )}
 
@@ -231,35 +251,32 @@ export default function Home() {
 
                 <div className="space-y-3">
                     {loading ? (
-                        <div style={{
-                            display: "flex",
-                            justifyContent: "center",
-                            padding: "40px 0",
-                        }}>
-                            <div style={{
-                                width: "32px",
-                                height: "32px",
-                                border: "4px solid #DFF7F8",
-                                borderTopColor: "#00C5C7",
-                                borderRadius: "50%",
-                                animation: "spinAnim 0.8s linear infinite",
-                            }}/>
+                        <div className="flex justify-center py-10">
+                            <div
+                                style={{
+                                    width: "32px",
+                                    height: "32px",
+                                    border: "4px solid #DFF7F8",
+                                    borderTopColor: "#00C5C7",
+                                    borderRadius: "50%",
+                                    animation: "spinAnim 0.8s linear infinite",
+                                }}
+                            />
                         </div>
                     ) : tasks.length > 0 ? (
                         tasks.map((t) => (
                             <UpcomingTaskCard
-                                key={t.id}
-                                title={t.title}
-                                notes={t.notes}
-                                timeLabel={formatTime12h(t.time)}
-                                status="To-do"
+                                title="English Assignment"
+                                notes="Finish essay"
+                                timeLabel="3:00 PM"
+                                taskTime="15:00"   // <-- required for urgency calc
                             />
+
                         ))
                     ) : (
                         <p className="text-[#7BA7AC] text-[13px]">No upcoming tasks found.</p>
                     )}
                 </div>
-
 
                 {/* PLANNER */}
                 <div className="mt-3">
@@ -273,7 +290,9 @@ export default function Home() {
 
             <AddTaskButton onClick={() => setShowTaskModal(true)} />
 
-            {showTaskModal && <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />}
+            {showTaskModal && (
+                <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />
+            )}
 
             <Toast toast={toast} onClose={closeToast} />
 

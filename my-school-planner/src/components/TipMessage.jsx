@@ -1,35 +1,45 @@
 // src/components/TipMessage.jsx
+import ChatbotIcon from "../assets/icons/Outlined/chatbot_outline.svg";
+import CloseIcon from "../assets/icons/Outlined/close_circled_outline.svg";
 
-export default function TipMessage({ icon = "💡", title, body, onClose }) {
+export default function TipMessage({ title, body, onClose }) {
     return (
         <div className="rounded-4xl bg-[#F5FCFF] px-4 py-4">
-            {/* Top row: icon + title + close */}
+
+            {/* Top Row: Icon + Title + Close */}
             <div className="flex items-center">
-                {/* Icon bubble */}
-                <div className="flex h-4 w-4 mr-2 items-center justify-center">
-                    {icon}
-                </div>
+
+                {/* Chatbot Icon */}
+                <img
+                    src={ChatbotIcon}
+                    alt="Tip Icon"
+                    className="h-[22px] w-[22px] mr-2 opacity-90"
+                />
 
                 {/* Title */}
                 <div className="flex-1 text-[16px] font-bold text-[#017484]">
                     {title}
                 </div>
 
-                {/* Close button (optional) */}
+                {/* Close Button (optional) */}
                 {onClose && (
                     <button
                         type="button"
                         onClick={onClose}
-                        className="flex h-[26px] w-[26px] items-center justify-center rounded-full border-0 bg-[#F2FDFF] text-[18px] text-[#7BA7AC]"
+                        className="flex items-center justify-center h-[26px] w-[26px] rounded-full bg-[#F2FDFF] border-0"
                         aria-label="Dismiss tip"
                     >
-                        ×
+                        <img
+                            src={CloseIcon}
+                            alt="Close"
+                            className="h-[16px] w-[16px] opacity-65"
+                        />
                     </button>
                 )}
             </div>
 
-            {/* Second row: body text, aligned under title */}
-            <div className="text-[11px] leading-snug text-[#7BA7AC]">
+            {/* Body Text */}
+            <div className="text-[11px] leading-snug text-[#7BA7AC] mt-1">
                 {body}
             </div>
         </div>

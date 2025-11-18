@@ -76,9 +76,9 @@ export default function MonthlyCalendar({
 
             {/* --- Grid --- */}
             {monthMatrix.map((week, rowIndex) => (
-                <div key={rowIndex} className="grid grid-cols-7 gap-y-1">
+                <div key={rowIndex} className="grid grid-cols-7 gap-y-2">
                     {week.map((day, colIndex) => {
-                        if (!day) return <div key={colIndex} className="h-12" />;
+                        if (!day) return <div key={colIndex} className="h-16" />; // <-- increased height for blank cells
 
                         const iso = toISODate(day);
                         const tasks = tasksByDate.get(iso) || [];
@@ -90,13 +90,14 @@ export default function MonthlyCalendar({
                                 key={colIndex}
                                 type="button"
                                 onClick={() => onSelectDate(day)}
-                                className="relative flex flex-col items-center justify-start h-12 overflow-hidden"
+                                className="relative flex flex-col items-center justify-start h-16 overflow-hidden"
+                                // ↑ was h-12 — now taller (64px)
                             >
                                 {/* Highlight */}
                                 <div
                                     className="absolute rounded-[10px] transition-all ease-out"
                                     style={{
-                                        inset: "3px",
+                                        inset: "4px",
                                         background: isSelected
                                             ? "#CFF4F7"
                                             : isToday
@@ -106,32 +107,33 @@ export default function MonthlyCalendar({
                                 />
 
                                 {/* Date Label */}
-                                <span className="relative z-10 text-[11px] font-semibold text-[#017484] mt-[2px]">
-                                    {day.getDate().toString().padStart(2, "0")}
-                                </span>
+                                <span className="relative z-10 text-[12px] font-semibold text-[#017484] mt-[3px]">
+                        {day.getDate().toString().padStart(2, "0")}
+                    </span>
 
                                 {/* Pills */}
                                 <div
-                                    className="relative z-10 flex flex-col justify-center gap-[3px] mt-[3px]"
-                                    style={{ maxWidth: "36px", overflow: "hidden" }}
+                                    className="relative z-10 flex flex-col items-center gap-[2px] mt-[4px]"
+                                    style={{ maxWidth: "44px", overflow: "hidden" }}
+                                    // ↑ wider spacing because we increased height
                                 >
                                     {tasks.slice(0, 2).map((t) => (
                                         <span
                                             key={t.id}
-                                            className="px-[3px] rounded-[5px] text-white text-[9px] leading-[11px] truncate"
+                                            className="px-[4px] rounded-[5px] text-white text-[9px] leading-[12px] truncate"
                                             style={{
-                                                maxWidth: "36px",
                                                 backgroundColor: t.color,
+                                                maxWidth: "44px"
                                             }}
                                         >
-                                            {t.title}
-                                        </span>
+                                {t.title}
+                            </span>
                                     ))}
 
                                     {tasks.length > 2 && (
                                         <span className="text-[9px] text-[#6B9EA4] font-semibold">
-                                            +{tasks.length - 2}
-                                        </span>
+                                +{tasks.length - 2}
+                            </span>
                                     )}
                                 </div>
                             </button>
@@ -139,6 +141,7 @@ export default function MonthlyCalendar({
                     })}
                 </div>
             ))}
+
         </div>
     );
 }
