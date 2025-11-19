@@ -1,4 +1,4 @@
-import { supabase } from '../library/supabase';
+import { supabase } from '../library/supabase'
 
 /**
  * Create a new task in the database.
@@ -26,8 +26,8 @@ import { supabase } from '../library/supabase';
  */
 export async function createTask(payload) {
   const { error } = await supabase
-    .from("tasks")
-    .insert(payload)
+      .from("tasks")
+      .insert(payload)
 
   if (error) throw error
 }
@@ -46,6 +46,9 @@ export async function createTask(payload) {
  *     categories: {
  *       name: "Science",
  *       color_code: "#34C759"
+ *     },
+ *     subcategories: {
+ *       name: "Lecture"
  *     }
  *   }
  * ]
@@ -59,10 +62,14 @@ export async function createTask(payload) {
  */
 export async function getTasks() {
   const { data, error } = await supabase
-    .from("tasks")
-    .select("*, categories(name, color_code)")
-    .order("date")
-    .order("time")
+      .from("tasks")
+      .select(`
+      *,
+      categories(name, color_code),
+      subcategories(name)
+    `)
+      .order("date")
+      .order("time")
 
   if (error) throw error
   return data
@@ -83,9 +90,9 @@ export async function getTasks() {
  */
 export async function updateTask(id, payload) {
   const { error } = await supabase
-    .from("tasks")
-    .update(payload)
-    .eq("id", id)
+      .from("tasks")
+      .update(payload)
+      .eq("id", id)
 
   if (error) throw error
 }
@@ -101,9 +108,9 @@ export async function updateTask(id, payload) {
  */
 export async function deleteTask(id) {
   const { error } = await supabase
-    .from("tasks")
-    .delete()
-    .eq("id", id)
+      .from("tasks")
+      .delete()
+      .eq("id", id)
 
   if (error) throw error
 }
