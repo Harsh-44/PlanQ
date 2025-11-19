@@ -7,7 +7,7 @@ export default function App() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   return (
-    <div className="relative min-h-screen bg-white">
+    <div className="relative min-h-screen bg-white overflow-hidden">
 
       {/* MAIN PAGE */}
       <Chatbot onOpenHistory={() => setIsHistoryOpen(true)} />
@@ -19,7 +19,10 @@ export default function App() {
       />
 
       {/* BOTTOM NAV */}
-      <BottomNav />
+      <div className="fixed bottom-0 left-0 w-full z-40">
+        <BottomNav />
+      </div>
+
     </div>
   );
 }
