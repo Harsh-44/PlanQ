@@ -1,26 +1,24 @@
- export default function HistorySidebar({ open, onClose }) {
+export default function HistorySidebar({ isOpen, onClose }) {
   return (
     <div
-      className={`absolute top-0 right-0 h-full w-64 bg-white shadow-xl p-4 transition-transform duration-300 ${
-        open ? "translate-x-0" : "translate-x-full"
+      className={`fixed top-0 right-0 h-full w-[70%] bg-white shadow-xl border-l transition-transform duration-300 ${
+        isOpen ? "translate-x-0" : "translate-x-full"
       }`}
     >
-      {/* CLOSE BUTTON */}
-      <div className="flex justify-end">
-        <button onClick={onClose} className="text-2xl">
+      {/* HEADER */}
+      <div className="p-4 flex justify-end">
+        <button
+          className="text-teal-700 text-2xl"
+          onClick={onClose}
+        >
           ✖
         </button>
       </div>
 
-      {/* SEARCH BAR */}
-      <input
-        type="text"
-        placeholder="Search"
-        className="w-full border rounded-full px-4 py-2 mt-3 border-teal-300"
-      />
-
-      {/* HISTORY LIST (currently empty) */}
-      <p className="text-gray-500 mt-6 text-sm">No history yet.</p>
+      {/* EMPTY CONTENT FOR NOW */}
+      <div className="p-4 text-gray-400">
+        <p>No history yet.</p>
+      </div>
     </div>
   );
 }

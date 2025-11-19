@@ -1,6 +1,11 @@
+import { useState } from "react";
+
 export default function Chatbot({ onOpenHistory }) {
+  const [message, setMessage] = useState("");
+
   return (
-    <div className="h-full flex flex-col bg-white relative">
+    // pb-24 = space at the bottom so the global BottomNav doesn't overlap the input
+    <div className="min-h-screen flex flex-col bg-white pb-24">
 
       {/* HEADER */}
       <div className="p-4 flex items-center justify-between">
@@ -15,10 +20,11 @@ export default function Chatbot({ onOpenHistory }) {
       </div>
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col justify-start items-center text-center px-8 mt-10">
+      <div className="flex-1 flex flex-col justify-start items-center text-center px-8 mt-20">
+
         <h1 className="text-4xl font-bold text-teal-700">PlanQ AI</h1>
 
-        <p className="text-gray-600 mt-2">
+        <p className="text-gray-600 mt-2 text-sm">
           Choose from one of the suggested prompts below or enter your own.
         </p>
 
@@ -38,14 +44,16 @@ export default function Chatbot({ onOpenHistory }) {
         </div>
       </div>
 
-      {/* CHAT INPUT — FIXED AT BOTTOM */}
-      <div className="px-4 pb-24 flex items-center gap-3 absolute bottom-16 left-0 right-0">
+      {/* CHAT INPUT - SITS AT BOTTOM OF PAGE */}
+      <div className="px-4 pb-4 flex items-center gap-3">
         <button className="p-3 rounded-full border border-teal-700 text-xl flex items-center justify-center">
           📎
         </button>
 
         <input
           type="text"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
           placeholder="Make other requests..."
           className="flex-1 border rounded-full px-4 py-3 border-teal-300"
         />
@@ -53,15 +61,6 @@ export default function Chatbot({ onOpenHistory }) {
         <button className="bg-teal-700 text-white p-3 rounded-full text-xl flex items-center justify-center">
           ➤
         </button>
-      </div>
-
-      {/* BOTTOM NAV */}
-      <div className="absolute bottom-0 left-0 right-0 bg-teal-100 py-3 flex justify-around rounded-t-3xl shadow-md text-2xl">
-        <span>🏠</span>
-        <span>🔄</span>
-        <span>📆</span>
-        <span>📁</span>
-        <span>⚙️</span>
       </div>
     </div>
   );
