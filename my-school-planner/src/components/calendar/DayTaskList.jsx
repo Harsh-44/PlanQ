@@ -1,41 +1,47 @@
-// src/components/calendar/DayTaskList.jsx
+import { useState } from "react";
 import { formatTime12h } from "../../pages/Calendar";
 
-function CategorySection({ group }) {
+function CategorySection({ category, color, items }) {
     const [open, setOpen] = useState(true);
 
     return (
-        <div className="mb-2 rounded-[8px] overflow-hidden">
+        <div className="mb-3 rounded-[10px] overflow-hidden">
             <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                className="w-full flex items-center justify-between px-4 py-2 text-left"
-                style={{ backgroundColor: group.color }}
+                onClick={() => setOpen(!open)}
+                className="w-full flex justify-between items-center px-4 py-2"
+                style={{ backgroundColor: color }}
             >
-        <span className="text-[13px] font-semibold text-white">
-          {group.category}
-        </span>
-                <span className="text-white text-[18px]">
-          {open ? "▾" : "▸"}
-        </span>
+                <span className="text-white font-semibold text-[13px]">{category}</span>
+                <span className="text-white text-[18px]">{open ? "▾" : "▸"}</span>
             </button>
+
             {open && (
-                <div className="bg-white px-4 py-2">
-                    {group.tasks.map((t) => (
-                        <div
-                            key={t.id}
-                            className="flex items-center gap-3 py-[3px]"
-                        >
-                            <div
-                                className="w-[3px] rounded-full"
-                                style={{ backgroundColor: group.color }}
-                            />
-                            <div className="text-[13px] text-[#017484] flex-1">
-                <span className="mr-2 text-[#FF6B6B] font-medium">
-                  {formatTime12h(t.time)}
-                </span>
-                                {t.title}
+                <div className="bg-white py-2">
+                    {items.map(item => (
+                        <div key={item.id} className="px-4 py-[6px] flex items-center">
+
+                            {/* LEFT CONTENT */}
+                            <div className="flex items-center gap-3">
+                                <div className="w-[3px] h-[22px] rounded-full" style={{ backgroundColor: color }} />
+                                <span className="font-medium text-[13px] text-[#017484]">
+                                    {item.time ? formatTime12h(item.time) : ""}
+                                </span>
+                                <span className="text-[13px] text-[#333] font-semibold">{item.title}</span>
                             </div>
+
+                            {/* RIGHT PILL — aligned fully right */}
+                            {item.subcategory && (
+                                <span
+                                    className="ml-auto px-2 py-[3px] text-[11px] rounded-full font-semibold whitespace-nowrap"
+                                    style={{
+                                        backgroundColor: `${color}15`,
+                                        border: `1px solid ${color}`,
+                                        color
+                                    }}
+                                >
+                                    {item.subcategory}
+                                </span>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -44,55 +50,50 @@ function CategorySection({ group }) {
     );
 }
 
-import { useState } from "react";
-
 export default function DayTaskList({ dayLabel, grouped }) {
-    const { categorySections, leftoverTasks } = grouped;
+    const { categorySections, leftover } = grouped;
 
     return (
-        <div className="">
-            {/* header "10 Mon" */}
-            <div className="flex items-baseline gap-2 mb-2">
-        <span className="text-[22px] font-semibold text-[#017484]">
-          {dayLabel.num}
-        </span>
-                <span className="text-[15px] text-[#017484]">
-          {dayLabel.weekday}
-        </span>
+        <div>
+            <div className="flex items-baseline gap-2 mb-3">
+                <span className="text-[22px] font-semibold text-[#017484]">{dayLabel.num}</span>
+                <span className="text-[15px] text-[#017484]">{dayLabel.weekday}</span>
             </div>
 
-            {/* category sections */}
-            {categorySections.map((group) => (
-                <CategorySection key={group.category} group={group} />
+            {/* Category Sections */}
+            {categorySections.map(section => (
+                <CategorySection key={section.category} {...section} />
             ))}
 
-            {/* leftover flat list */}
-            {leftoverTasks.map((t) => (
-                <div
-                    key={t.id}
-                    className="flex items-center gap-3 py-[4px]"
-                >
-                    <div
-                        className="w-[3px] rounded-full"
-                        style={{ backgroundColor: t.color || "#00C5C7" }}
-                    />
-                    <div className="text-[13px] text-[#017484] flex-1">
-                        <div className="font-semibold text-[#333333]">
-                            {t.time && (
-                                <span className="mr-2 text-[#FF6B6B]">
-                  {formatTime12h(t.time)}
-                </span>
-                            )}
-                            {t.title}
-                        </div>
+            {/* Leftover Items */}
+            {leftover.map(item => (
+                <div key={item.id} className="px-1 py-[6px] flex items-center">
+
+                    <div className="flex items-center gap-3">
+                        <div className="w-[3px] h-[22px] rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="font-medium text-[13px] text-[#017484]">
+                            {item.time ? formatTime12h(item.time) : ""}
+                        </span>
+                        <span className="text-[13px] text-[#333] font-semibold">{item.title}</span>
                     </div>
+
+                    {item.subcategory && (
+                        <span
+                            className="ml-auto px-2 py-[3px] text-[11px] rounded-full font-semibold whitespace-nowrap"
+                            style={{
+                                backgroundColor: `${item.color}15`,
+                                border: `1px solid ${item.color}`,
+                                color: item.color
+                            }}
+                        >
+                            {item.subcategory}
+                        </span>
+                    )}
                 </div>
             ))}
 
-            {!categorySections.length && !leftoverTasks.length && (
-                <p className="text-[13px] text-[#7BA7AC]">
-                    No tasks scheduled for this day.
-                </p>
+            {!categorySections.length && !leftover.length && (
+                <p className="text-[13px] text-[#7BA7AC]">No tasks or events scheduled.</p>
             )}
         </div>
     );

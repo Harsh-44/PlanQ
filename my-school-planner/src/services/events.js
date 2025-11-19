@@ -20,7 +20,7 @@ import { supabase } from '../library/supabase'
  *   title: "Math Exam",
  *   is_all_day: false,
  *   start_date: "2025-12-01",
- *   end_date: "2025-12-01",
+ *   start_date: "2025-12-01",
  *   start_time: "09:00",
  *   end_time: "11:00",
  *   category_id: selectedCategoryId,
@@ -32,8 +32,8 @@ import { supabase } from '../library/supabase'
  */
 export async function createEvent(payload) {
   const { error } = await supabase
-    .from("events")
-    .insert(payload)
+      .from("events")
+      .insert(payload)
 
   if (error) throw error
 }
@@ -52,6 +52,9 @@ export async function createEvent(payload) {
  *     categories: {
  *       name: "Science",
  *       color_code: "#34C759"
+ *     },
+ *     subcategories: {
+ *       name: "Lab"
  *     }
  *   }
  * ]
@@ -65,10 +68,14 @@ export async function createEvent(payload) {
  */
 export async function getEvents() {
   const { data, error } = await supabase
-    .from("events")
-    .select("*, categories(name, color_code)")
-    .order("start_date")
-    .order("start_time")
+      .from("events")
+      .select(`
+      *,
+      categories(name, color_code),
+      subcategories(name)
+    `)
+      .order("start_date")
+      .order("start_time")
 
   if (error) throw error
   return data
@@ -77,22 +84,15 @@ export async function getEvents() {
 /**
  * Update an event with new values.
  *
- * Usage example:
- * await updateEvent("event-uuid", {
- *   title: "Updated Title",
- *   start_time: "13:00",
- *   end_time: "15:00"
- * });
- *
  * @param {string} id - UUID of the event.
  * @param {Object} payload - Fields to update.
  * @throws Will throw an error if Supabase update fails.
  */
 export async function updateEvent(id, payload) {
   const { error } = await supabase
-    .from("events")
-    .update(payload)
-    .eq("id", id)
+      .from("events")
+      .update(payload)
+      .eq("id", id)
 
   if (error) throw error
 }
@@ -100,17 +100,14 @@ export async function updateEvent(id, payload) {
 /**
  * Delete an event from the database.
  *
- * Usage example:
- * await deleteEvent("event-uuid");
- *
  * @param {string} id - UUID of the event to delete.
  * @throws Will throw an error if Supabase delete fails.
  */
 export async function deleteEvent(id) {
   const { error } = await supabase
-    .from("events")
-    .delete()
-    .eq("id", id)
+      .from("events")
+      .delete()
+      .eq("id", id)
 
   if (error) throw error
 }

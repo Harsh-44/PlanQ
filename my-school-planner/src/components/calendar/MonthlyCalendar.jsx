@@ -11,10 +11,10 @@ export default function MonthlyCalendar({
                                             baseDate,
                                             selectedDate,
                                             tasksByDate,
+                                            eventsByDate,          // 🔹 NEW
                                             onSelectDate,
                                             onExpandListBySwipe,
                                         }) {
-
     const [visibleMonth, setVisibleMonth] = useState(baseDate);
     const monthMatrix = getMonthMatrix(visibleMonth);
 
@@ -51,7 +51,10 @@ export default function MonthlyCalendar({
         >
             {/* --- Month Header --- */}
             <div className="flex items-center justify-between mb-2">
-                <button onClick={() => changeMonth(-1)} className="text-[#017484] text-xl font-bold p-1">
+                <button
+                    onClick={() => changeMonth(-1)}
+                    className="text-[#017484] text-xl font-bold p-1"
+                >
                     ‹
                 </button>
 
@@ -62,7 +65,10 @@ export default function MonthlyCalendar({
                     })}
                 </span>
 
-                <button onClick={() => changeMonth(1)} className="text-[#017484] text-xl font-bold p-1">
+                <button
+                    onClick={() => changeMonth(1)}
+                    className="text-[#017484] text-xl font-bold p-1"
+                >
                     ›
                 </button>
             </div>
@@ -78,10 +84,16 @@ export default function MonthlyCalendar({
             {monthMatrix.map((week, rowIndex) => (
                 <div key={rowIndex} className="grid grid-cols-7 gap-y-2">
                     {week.map((day, colIndex) => {
-                        if (!day) return <div key={colIndex} className="h-16" />; // <-- increased height for blank cells
+                        if (!day) return <div key={colIndex} className="h-16" />;
 
                         const iso = toISODate(day);
-                        const tasks = tasksByDate.get(iso) || [];
+
+                        const dayTasks = tasksByDate.get(iso) || [];
+                        const dayEvents = eventsByDate?.get(iso) || [];
+
+                        // For the little pills, we just mix them visually:
+                        const items = [...dayEvents, ...dayTasks];
+
                         const isSelected = isSameDay(day, selectedDate);
                         const isToday = isSameDay(day, new Date());
 
@@ -91,7 +103,6 @@ export default function MonthlyCalendar({
                                 type="button"
                                 onClick={() => onSelectDate(day)}
                                 className="relative flex flex-col items-center justify-start h-16 overflow-hidden"
-                                // ↑ was h-12 — now taller (64px)
                             >
                                 {/* Highlight */}
                                 <div
@@ -108,32 +119,31 @@ export default function MonthlyCalendar({
 
                                 {/* Date Label */}
                                 <span className="relative z-10 text-[12px] font-semibold text-[#017484] mt-[3px]">
-                        {day.getDate().toString().padStart(2, "0")}
-                    </span>
+                                    {day.getDate().toString().padStart(2, "0")}
+                                </span>
 
-                                {/* Pills */}
+                                {/* Pills (tasks + events) */}
                                 <div
                                     className="relative z-10 flex flex-col items-center gap-[2px] mt-[4px]"
                                     style={{ maxWidth: "44px", overflow: "hidden" }}
-                                    // ↑ wider spacing because we increased height
                                 >
-                                    {tasks.slice(0, 2).map((t) => (
+                                    {items.slice(0, 2).map((t) => (
                                         <span
-                                            key={t.id}
+                                            key={`${t.kind}-${t.id}`}
                                             className="px-[4px] rounded-[5px] text-white text-[9px] leading-[12px] truncate"
                                             style={{
                                                 backgroundColor: t.color,
-                                                maxWidth: "44px"
+                                                maxWidth: "44px",
                                             }}
                                         >
-                                {t.title}
-                            </span>
+                                            {t.title}
+                                        </span>
                                     ))}
 
-                                    {tasks.length > 2 && (
+                                    {items.length > 2 && (
                                         <span className="text-[9px] text-[#6B9EA4] font-semibold">
-                                +{tasks.length - 2}
-                            </span>
+                                            +{items.length - 2}
+                                        </span>
                                     )}
                                 </div>
                             </button>
@@ -141,7 +151,6 @@ export default function MonthlyCalendar({
                     })}
                 </div>
             ))}
-
         </div>
     );
 }
