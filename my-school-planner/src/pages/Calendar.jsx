@@ -1,4 +1,3 @@
-// src/pages/Calendar.jsx
 import { useMemo, useState, useEffect } from "react";
 import SegmentedTabs from "../components/SegmentedTabs";
 
@@ -6,6 +5,7 @@ import MonthlyCalendar from "../components/calendar/MonthlyCalendar";
 import WeeklyView from "../components/calendar/WeeklyView.jsx";
 import DayTaskList from "../components/calendar/DayTaskList";
 import QuickAddBar from "../components/calendar/QuickAddBar";
+import DetailsModal from "../components/DetailsModal";
 
 import { getTasks } from "../services/tasks";
 import { getEvents } from "../services/events";
@@ -35,19 +35,11 @@ export function isSameDay(a, b) {
     return toISODate(a) === toISODate(b);
 }
 
-export function formatMonthYear(date) {
-    return date.toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-    });
-}
-
 export function getMonthMatrix(baseDate) {
     const year = baseDate.getFullYear();
     const month = baseDate.getMonth();
     const first = new Date(year, month, 1);
 
-    // 🔹 Correct monthly alignment
     const firstWeekday = first.getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -61,7 +53,6 @@ export function getMonthMatrix(baseDate) {
     for (let i = 0; i < cells.length; i += 7) {
         weeks.push(cells.slice(i, i + 7));
     }
-
     return weeks;
 }
 
@@ -82,7 +73,6 @@ export default function CalendarPage() {
     const [mode, setMode] = useState("monthly");
     const [currentMonth] = useState(today);
     const [selectedDate, setSelectedDate] = useState(today);
-    const [weekStart] = useState(getWeekStart(today));
 
     const [tasks, setTasks] = useState([]);
     const [events, setEvents] = useState([]);
@@ -90,12 +80,13 @@ export default function CalendarPage() {
     const [quickText, setQuickText] = useState("");
     const [listExpanded, setListExpanded] = useState(true);
 
+    const [selectedItem, setSelectedItem] = useState(null); // NEW
+
     const calendarTabs = [
         { id: "weekly", label: "Weekly" },
         { id: "monthly", label: "Monthly" },
     ];
 
-    // Load tasks + events once
     useEffect(() => {
         async function load() {
             try {
@@ -115,6 +106,10 @@ export default function CalendarPage() {
                     category: t.categories?.name || null,
                     color: t.categories?.color_code || DEFAULT_COLOR,
                     subcategory: t.subcategories?.name || null,
+                    notes: t.notes,
+                    location: t.location,
+                    reminder_value: t.reminder_value,
+                    reminder_unit: t.reminder_unit
                 }));
 
                 const mappedEvents = (eventRows || []).map((e) => ({
@@ -126,6 +121,14 @@ export default function CalendarPage() {
                     category: e.categories?.name || null,
                     color: e.categories?.color_code || DEFAULT_COLOR,
                     subcategory: e.subcategories?.name || null,
+                    notes: e.notes,
+                    location: e.location,
+                    start_date: e.start_date,
+                    end_date: e.end_date,
+                    start_time: e.start_time,
+                    end_time: e.end_time,
+                    reminder_value: e.reminder_value,
+                    reminder_unit: e.reminder_unit
                 }));
 
                 setTasks(mappedTasks);
@@ -159,7 +162,6 @@ export default function CalendarPage() {
         return map;
     }, [events]);
 
-    /* -------- Selected day grouping -------- */
     const tasksToday = tasksByDate.get(toISODate(selectedDate)) || [];
     const eventsToday = eventsByDate.get(toISODate(selectedDate)) || [];
     const grouped = groupDayItems(tasksToday, eventsToday);
@@ -168,6 +170,12 @@ export default function CalendarPage() {
         num: selectedDate.toLocaleDateString("en-US", { day: "numeric" }),
         weekday: selectedDate.toLocaleDateString("en-US", { weekday: "short" }),
     };
+
+    async function refreshAll() {
+        const [taskRows, eventRows] = await Promise.all([getTasks(), getEvents()]);
+        setTasks(taskRows);
+        setEvents(eventRows);
+    }
 
     return (
         <div className="min-h-screen bg-white px-5 pb-[110px]">
@@ -189,7 +197,7 @@ export default function CalendarPage() {
                 <div className="w-[40px]" />
             </div>
 
-            {/* Calendar */}
+            {/* Calendar Section */}
             {mode === "monthly" ? (
                 <MonthlyCalendar
                     baseDate={currentMonth}
@@ -202,28 +210,40 @@ export default function CalendarPage() {
                     }}
                 />
             ) : (
-                <WeeklyView tasks={tasks} events={events} />
+                <WeeklyView
+                    tasks={tasks}
+                    events={events}
+                    onSelect={setSelectedItem}  // 🔥 ADDED
+                />
             )}
 
-            {/* Selected Day List */}
+            {/* Day List */}
             {mode === "monthly" && listExpanded && (
-                <DayTaskList dayLabel={dayLabel} grouped={grouped} />
+                <DayTaskList
+                    dayLabel={dayLabel}
+                    grouped={grouped}
+                    onSelect={setSelectedItem} // 🔥 ADDED
+                />
             )}
 
+            {/* Quick Add */}
             <QuickAddBar
                 value={quickText}
                 onChange={setQuickText}
-                refresh={async () => {
-                    const [taskRows, eventRows] = await Promise.all([
-                        getTasks(),
-                        getEvents(),
-                    ]);
-                    setTasks(taskRows);
-                    setEvents(eventRows);
-                }}
+                refresh={refreshAll}
             />
 
-
+            {/* DETAILS MODAL */}
+            {selectedItem && (
+                <DetailsModal
+                    data={selectedItem}
+                    onClose={() => setSelectedItem(null)}
+                    refresh={() => {
+                        refreshAll();
+                        setSelectedItem(null);
+                    }}
+                />
+            )}
         </div>
     );
 }

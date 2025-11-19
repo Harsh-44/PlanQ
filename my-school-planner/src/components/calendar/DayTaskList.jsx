@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatTime12h } from "../../pages/Calendar";
 
-function CategorySection({ category, color, items }) {
+function CategorySection({ category, color, items, onSelect }) {
     const [open, setOpen] = useState(true);
 
     return (
@@ -18,8 +18,11 @@ function CategorySection({ category, color, items }) {
             {open && (
                 <div className="bg-white py-2">
                     {items.map(item => (
-                        <div key={item.id} className="px-4 py-[6px] flex items-center">
-
+                        <div
+                            key={item.id}
+                            className="px-4 py-[6px] flex items-center cursor-pointer active:scale-[0.97] transition"
+                            onClick={() => onSelect(item)}
+                        >
                             {/* LEFT CONTENT */}
                             <div className="flex items-center gap-3">
                                 <div className="w-[3px] h-[22px] rounded-full" style={{ backgroundColor: color }} />
@@ -29,7 +32,7 @@ function CategorySection({ category, color, items }) {
                                 <span className="text-[13px] text-[#333] font-semibold">{item.title}</span>
                             </div>
 
-                            {/* RIGHT PILL — aligned fully right */}
+                            {/* RIGHT PILL */}
                             {item.subcategory && (
                                 <span
                                     className="ml-auto px-2 py-[3px] text-[11px] rounded-full font-semibold whitespace-nowrap"
@@ -50,7 +53,7 @@ function CategorySection({ category, color, items }) {
     );
 }
 
-export default function DayTaskList({ dayLabel, grouped }) {
+export default function DayTaskList({ dayLabel, grouped, onSelect }) {
     const { categorySections, leftover } = grouped;
 
     return (
@@ -62,13 +65,16 @@ export default function DayTaskList({ dayLabel, grouped }) {
 
             {/* Category Sections */}
             {categorySections.map(section => (
-                <CategorySection key={section.category} {...section} />
+                <CategorySection key={section.category} {...section} onSelect={onSelect} />
             ))}
 
             {/* Leftover Items */}
             {leftover.map(item => (
-                <div key={item.id} className="px-1 py-[6px] flex items-center">
-
+                <div
+                    key={item.id}
+                    className="px-1 py-[6px] flex items-center cursor-pointer active:scale-[0.97] transition"
+                    onClick={() => onSelect(item)}
+                >
                     <div className="flex items-center gap-3">
                         <div className="w-[3px] h-[22px] rounded-full" style={{ backgroundColor: item.color }} />
                         <span className="font-medium text-[13px] text-[#017484]">

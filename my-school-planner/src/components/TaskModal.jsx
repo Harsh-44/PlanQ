@@ -4,13 +4,17 @@ import CategoryPage from "./CategoryPage";
 import { createTask } from "../services/tasks";
 import { createEvent } from "../services/events";
 
+// ✅ Imported Icons
+import ClockIcon from "../assets/icons/Outlined/clock_outline.svg";
+import ArrowIcon from "../assets/icons/Outlined/arrow_outline_secondary.svg";
+
 // Helpers
 const pad2 = (n) => String(n).padStart(2, "0");
 const getToday = () => new Date().toISOString().slice(0, 10);
 const getStartTime = () => `${pad2((new Date().getHours() + 1) % 24)}:00`;
 const getEndTime = () => `${pad2((new Date().getHours() + 2) % 24)}:00`;
 
-export default function TaskModal({ onClose, refresh, showToast }) {   // <-- updated
+export default function TaskModal({ onClose, refresh, showToast }) {
     const [visible, setVisible] = useState(false);
 
     // Drag
@@ -113,8 +117,6 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
         }
 
         refresh();
-
-        // 🎉 SHOW SUCCESS TOAST
         showToast("Successfully created!");
 
         setTimeout(() => {
@@ -138,7 +140,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                 `}
             </style>
 
-            {/* Dim Background */}
+            {/* Background dim */}
             <div
                 className={`fixed inset-0 bg-black/40 transition-opacity duration-300 ${
                     visible ? "opacity-100" : "opacity-0"
@@ -160,7 +162,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                 onMouseUp={endDrag}
                 onMouseLeave={endDrag}
             >
-                {/* Drag Handle */}
+                {/* Drag Bar */}
                 <div
                     className="mx-auto mb-4 h-[5px] w-[46px] bg-[#D6EDEE] rounded-full cursor-grab"
                     onMouseDown={(e) => startDrag(e.clientY)}
@@ -186,7 +188,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                         fade ? "opacity-100" : "opacity-0"
                     }`}
                 >
-                    {/* TITLE */}
+                    {/* Title */}
                     <Row>
                         <input
                             placeholder="Add title"
@@ -196,13 +198,12 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                         />
                     </Row>
 
-                    {/* TASK MODE */}
+                    {/* Task Mode */}
                     {mode === "task" && (
                         <>
                             <Row>
                                 <div className="flex justify-between items-center w-full">
                                     <span className="text-[13px] text-[#02646E]">Start Date</span>
-
                                     <input
                                         type="date"
                                         value={startDate}
@@ -215,7 +216,6 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                             <Row>
                                 <div className="flex justify-between items-center w-full">
                                     <span className="text-[13px] text-[#4E7E84]">Start Time</span>
-
                                     <input
                                         type="time"
                                         value={startTime}
@@ -227,18 +227,25 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                         </>
                     )}
 
-                    {/* EVENT MODE */}
+                    {/* Event Mode */}
                     {mode === "event" && (
                         <>
                             <Row>
                                 <div className="flex items-center justify-between text-[13px] text-[#4E7E84]">
-                                    <span>🕒 All day</span>
+                                    <div className="flex mt-2 items-center gap-2">
+                                        <img
+                                            src={ClockIcon}
+                                            alt="clock icon"
+                                            style={{ width: "16px", height: "16px", opacity: 0.9 }}
+                                        />
+                                        <span>All day</span>
+                                    </div>
 
                                     <button
                                         type="button"
                                         onClick={() => setAllDay(!allDay)}
                                         className={`relative w-[42px] h-[24px] rounded-full transition-all duration-200
-                                                ${allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"}`}
+                                            ${allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"}`}
                                     >
                                         <div
                                             className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-md transition-all duration-200
@@ -265,7 +272,12 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                                     )}
                                 </div>
 
-                                <span className="text-[#9AB4B7] flex items-center">→</span>
+                                {/* 🔹 New Arrow Icon */}
+                                <img
+                                    src={ArrowIcon}
+                                    alt="arrow"
+                                    className="w-4 h-4 rotate-90 opacity-60 self-center"
+                                />
 
                                 <div className="flex flex-col text-center font-semibold text-[#017484] text-[14px] gap-3">
                                     <div className="relative">
@@ -286,7 +298,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                         </>
                     )}
 
-                    {/* CATEGORY */}
+                    {/* Category */}
                     <Row>
                         <div
                             className="flex items-center justify-between cursor-pointer text-[13px] text-[#02646E]/50"
@@ -349,7 +361,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {   // <-- up
                         />
                     </Row>
 
-                    {/* BUTTONS */}
+                    {/* Buttons */}
                     <div className="flex justify-end gap-5 text-[13px]">
                         <button type="button" onClick={smoothClose} className="text-[#7BA7AC]">
                             Cancel

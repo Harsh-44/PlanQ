@@ -1,4 +1,3 @@
-// src/components/calendar/WeeklyView.jsx
 import { useState, useRef } from "react";
 
 function getWeekDates(baseDate) {
@@ -23,11 +22,10 @@ function formatTime12h(t) {
 }
 
 /**
- * WeeklyView now receives:
- *  - tasks: normalized "task" items { id, date, time, title, color, ... }
- *  - events: normalized "event" items { id, date, time, title, color, ... }
+ * WeeklyView now supports:
+ *  onSelect(item) → open details modal
  */
-export default function WeeklyView({ tasks, events }) {
+export default function WeeklyView({ tasks, events, onSelect }) {
     const [startDate, setStartDate] = useState(new Date());
     const todayISO = new Date().toISOString().slice(0, 10);
 
@@ -128,7 +126,7 @@ export default function WeeklyView({ tasks, events }) {
                                         <p className="text-[13px] text-[#8FB1B5]">No events or tasks</p>
                                     )}
 
-                                    {/* Events section */}
+                                    {/* Events */}
                                     {dayEvents.length > 0 && (
                                         <div className="mb-1">
                                             <div className="text-[11px] font-semibold text-[#4E7E84] mb-1">
@@ -137,7 +135,8 @@ export default function WeeklyView({ tasks, events }) {
                                             {dayEvents.map((event) => (
                                                 <div
                                                     key={event.id}
-                                                    className="flex items-center gap-3 mb-1 select-none"
+                                                    onClick={() => onSelect && onSelect(event)}
+                                                    className="flex items-center gap-3 mb-1 select-none cursor-pointer"
                                                     style={{ transition: "transform .15s" }}
                                                     onTouchStart={(e) => (e.currentTarget.style.transform = "scale(0.98)")}
                                                     onTouchEnd={(e) => (e.currentTarget.style.transform = "scale(1)")}
@@ -164,7 +163,7 @@ export default function WeeklyView({ tasks, events }) {
                                         </div>
                                     )}
 
-                                    {/* Tasks section */}
+                                    {/* Tasks */}
                                     {dayTasks.length > 0 && (
                                         <div>
                                             <div className="text-[11px] font-semibold text-[#4E7E84] mb-1">
@@ -173,7 +172,8 @@ export default function WeeklyView({ tasks, events }) {
                                             {dayTasks.map((task) => (
                                                 <div
                                                     key={task.id}
-                                                    className="flex items-center gap-3 mb-1 select-none"
+                                                    onClick={() => onSelect && onSelect(task)}
+                                                    className="flex items-center gap-3 mb-1 select-none cursor-pointer"
                                                     style={{ transition: "transform .15s" }}
                                                     onTouchStart={(e) => (e.currentTarget.style.transform = "scale(0.98)")}
                                                     onTouchEnd={(e) => (e.currentTarget.style.transform = "scale(1)")}
