@@ -6,25 +6,103 @@ export default function DeadlineCard({
                                          notes,
                                          timeLabel,
                                          taskTime, // "HH:MM"
+                                         eventDate,
+                                         categoryColor = "#57B7FF",
                                          onView
                                      }) {
+    // --- Build a proper Date for the deadline ---
+    function getDeadlineDateTime() {
+        if (!eventDate || !taskTime) return null;
 
+        const [hours, minutes] = taskTime.split(":").map(Number);
+        const fullDate = new Date(eventDate);
+        fullDate.setHours(hours, minutes, 0, 0);
+        return fullDate;
+    }
+
+    // --- Urgency color based on time remaining ---
     function getUrgencyColor() {
-        if (!taskTime) return "#2ECC71";
+        const deadline = getDeadlineDateTime();
+        if (!deadline) return "#2E8B57";
 
-        const [h, m] = taskTime.split(":").map(Number);
         const now = new Date();
-        const deadline = new Date();
-        deadline.setHours(h, m, 0, 0);
-
         const diffHours = (deadline - now) / (1000 * 60 * 60);
 
-        if (diffHours <= 1) return "#FF6B6B"; // Red
-        if (diffHours <= 4) return "#F5C542"; // Yellow
-        return "#2ECC71"; // Green
+        if (diffHours <= 1) return "#E85050";
+        if (diffHours <= 4) return "#DAA41A";
+        return "#2E8B57";
     }
 
     const urgencyColor = getUrgencyColor();
+
+    // --- Remaining / overdue label ---
+    function getRemainingLabel() {
+        const deadline = getDeadlineDateTime();
+        if (!deadline) return "";
+
+        const now = new Date();
+        const diffMs = deadline - now;
+        const diffMinutes = Math.abs(Math.round(diffMs / (1000 * 60)));
+        const diffHours = diffMinutes / 60;
+
+        // Overdue
+        if (diffMs < 0) {
+            if (diffHours > 10) return "Overdue";
+
+            const hours = Math.floor(diffMinutes / 60);
+            const minutes = diffMinutes % 60;
+
+            if (hours >= 24) {
+                const days = Math.floor(hours / 24);
+                return `Overdue by ${days} day${days > 1 ? "s" : ""}`;
+            }
+
+            let formatted = "";
+            if (hours > 0) formatted += `${hours}h `;
+            if (minutes > 0) formatted += `${minutes}m`;
+
+            return `Overdue by ${formatted}`;
+        }
+
+        // Upcoming
+        if (diffHours >= 24) {
+            const days = Math.floor(diffHours / 24);
+            return `Due in ${days} day${days > 1 ? "s" : ""}`;
+        }
+
+        if (diffMinutes < 1) return "Now";
+
+        const hours = Math.floor(diffMinutes / 60);
+        const minutes = diffMinutes % 60;
+
+        let formatted = "";
+        if (hours > 0) formatted += `${hours}h `;
+        if (minutes > 0) formatted += `${minutes}m`;
+
+        return `Due in ${formatted}`;
+    }
+
+    const timeLabelText = getRemainingLabel();
+
+    // --- Normalize hex to 90% opacity ---
+    function with90Opacity(hex) {
+        if (!hex || typeof hex !== "string") return hex;
+
+        // #RRGGBB
+        if (hex.length === 7 && hex.startsWith("#")) {
+            return hex + "E6";
+        }
+
+        // #RRGGBBAA → strip old alpha, add E6
+        if (hex.length === 9 && hex.startsWith("#")) {
+            return hex.slice(0, 7) + "40";
+        }
+
+        // Anything else (e.g. rgb(), var(), malformed) → leave as-is
+        return hex;
+    }
+
+    const translucentColor = with90Opacity(categoryColor);
 
     return (
         <div
@@ -33,40 +111,62 @@ export default function DeadlineCard({
         >
             {/* HEADER */}
             <div className="mb-2 flex items-center">
-                <div className="mr-[10px] h-4 w-4 rounded-full border-[3px] border-[#57B7FF]" />
-                <div className="flex-1 text-[17px] font-bold text-[#035C67]">{title}</div>
+                {/* Category Dot (90% opacity, solid border) */}
+                <div
+                    className="mr-[10px] h-4 w-4 rounded-full border-[2px]"
+                    style={{
+                        background: translucentColor,
+                        borderColor: categoryColor,
+                    }}
+                />
 
-                <div className="rounded-full bg-[#FFD7F5] px-[10px] py-1 text-[12px] font-semibold text-[#B1459D]">
-                    Deadline
+                <div className="flex-1 text-[17px] font-bold text-[#035C67]">
+                    {title}
                 </div>
             </div>
 
-            {/* NOTES */}
+            {/* NOTES (single-line truncated) */}
             {notes && (
-                <div className="mb-2 ml-[26px] text-[13px] text-[#7BA7AC]">
+                <div
+                    className="mb-2 ml-2 text-[13px] text-[#7BA7AC] truncate"
+                    style={{ maxWidth: "90%" }}
+                >
                     {notes}
                 </div>
             )}
 
-            {/* TIME */}
-            <div
-                className="ml-[26px] flex items-center gap-[6px] text-[14px] font-semibold"
-                style={{ color: urgencyColor }}
-            >
-                <img
-                    src={ClockIcon}
-                    alt="Clock"
-                    className="w-[14px] h-[14px]"
-                    style={{
-                        filter:
-                            urgencyColor === "#FF6B6B"
-                                ? "invert(47%) sepia(94%) saturate(2561%) hue-rotate(347deg) brightness(101%) contrast(101%)"
-                                : urgencyColor === "#F5C542"
-                                    ? "invert(86%) sepia(49%) saturate(804%) hue-rotate(349deg) brightness(98%) contrast(93%)"
-                                    : "invert(61%) sepia(41%) saturate(656%) hue-rotate(81deg) brightness(97%) contrast(91%)",
-                    }}
-                />
-                <span>{timeLabel}</span>
+            {/* FOOTER ROW */}
+            <div className="ml-2 flex items-center justify-between">
+                {/* Time + icon */}
+                <div
+                    className="flex items-center gap-[6px] text-[14px] font-semibold"
+                    style={{ color: urgencyColor }}
+                >
+                    <img
+                        src={ClockIcon}
+                        alt="Clock"
+                        className="w-[14px] h-[14px]"
+                        style={{
+                            filter: `
+                                brightness(0)
+                                saturate(100%)
+                                invert(48%)
+                                sepia(30%)
+                                saturate(600%)
+                                hue-rotate(${urgencyColor === "#E85050" ? 340 : urgencyColor === "#DAA41A" ? 10 : 80}deg)
+                                contrast(95%)
+                            `,
+                        }}
+                    />
+                    <span>{timeLabel}</span>
+                </div>
+
+                {/* Dynamic urgency text */}
+                {timeLabelText && (
+                    <div className="text-[12px] font-medium" style={{ color: urgencyColor }}>
+                        {timeLabelText}
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -1,8 +1,8 @@
 // src/components/DetailsModal.jsx
 import { useState } from "react";
 import CloseIcon from "../assets/icons/Outlined/close_circled_outline.svg?url";
-import ClockIcon from "../assets/icons/Outlined/clock_outline.svg?url";       // ⏱️ added
-import CalendarIcon from "../assets/icons/Outlined/calendar_outline.svg?url"; // 📅 added
+import ClockIcon from "../assets/icons/Outlined/clock_outline.svg?url";
+import CalendarIcon from "../assets/icons/Outlined/calendar_outline.svg?url";
 
 import { deleteTask, createTask, updateTask } from "../services/tasks";
 import { deleteEvent, updateEvent } from "../services/events";
@@ -13,13 +13,20 @@ export default function DetailsModal({ data, onClose, refresh }) {
     const [isEditing, setIsEditing] = useState(false);
     const [isDeleted, setIsDeleted] = useState(false);
 
+    const isTask = data.date !== undefined;
+
+    // FORM STATE
     const [title, setTitle] = useState(data.title);
     const [notes, setNotes] = useState(data.notes || "");
     const [location, setLocation] = useState(data.location || "");
-    const [time, setTime] = useState(data.time || data.start_time || "");
-    const [date, setDate] = useState(data.date || data.start_date || "");
 
-    const isTask = data.time !== undefined && data.date !== undefined;
+    const [startDate, setStartDate] = useState(data.start_date || data.date || "");
+    const [endDate, setEndDate] = useState(data.end_date || data.date || "");
+    const [startTime, setStartTime] = useState(data.start_time || data.time || "");
+    const [endTime, setEndTime] = useState(data.end_time || data.time || "");
+
+    const reminderValue = data.reminder_value;
+    const reminderUnit = data.reminder_unit;
 
     async function handleDelete() {
         if (isTask) await deleteTask(data.id);
@@ -27,7 +34,7 @@ export default function DetailsModal({ data, onClose, refresh }) {
 
         setIsDeleted(true);
         setTimeout(() => {
-            refresh && refresh();
+            refresh();
             onClose();
         }, 300);
     }
@@ -37,24 +44,24 @@ export default function DetailsModal({ data, onClose, refresh }) {
             await updateTask(data.id, {
                 title,
                 notes,
-                time,
-                date,
-                category_id: data.category_id,
+                date: startDate,
+                time: startTime,
                 location
             });
         } else {
             await updateEvent(data.id, {
                 title,
                 notes,
-                start_time: time,
-                start_date: date,
-                category_id: data.category_id,
+                start_date: startDate,
+                end_date: endDate,
+                start_time: startTime,
+                end_time: endTime,
                 location
             });
         }
 
         setIsEditing(false);
-        refresh && refresh();
+        refresh();
     }
 
     async function undoDelete() {
@@ -68,24 +75,17 @@ export default function DetailsModal({ data, onClose, refresh }) {
             });
         }
 
-        refresh && refresh();
+        refresh();
         setIsDeleted(false);
     }
 
     return (
         <>
-            <div
-                className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[60]"
-                onClick={onClose}
-            />
+            <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[60]" onClick={onClose} />
 
             <div
                 className="fixed inset-0 mx-auto max-w-[430px] bg-white rounded-[26px] shadow-xl z-[700] animate-fadeIn overflow-y-auto"
-                style={{
-                    top: "60%",
-                    transform: "translateY(-50%)",
-                    height: "90vh"
-                }}
+                style={{ top: "60%", transform: "translateY(-50%)", height: "90vh" }}
             >
                 {/* HEADER */}
                 <div className="flex items-center justify-between px-6 py-5 border-b border-[#E6F6F8]">
@@ -105,7 +105,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                 {/* CONTENT */}
                 <div className="px-6 py-5 space-y-5">
 
-                    {/* NOTES */}
                     <textarea
                         disabled={!isEditing}
                         value={notes}
@@ -115,7 +114,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                         placeholder="No notes added"
                     />
 
-                    {/* LOCATION */}
                     <input
                         disabled={!isEditing}
                         value={location}
@@ -124,42 +122,79 @@ export default function DetailsModal({ data, onClose, refresh }) {
                         placeholder="Add location..."
                     />
 
-                    {/* TIME (updated to include outlined icon) */}
-                    <div className="flex items-center gap-2 text-[15px] font-semibold text-[#017484]">
-                        <img src={ClockIcon} className="w-[20px] opacity-70" />
-                        <input
-                            disabled={!isEditing}
-                            type="time"
-                            value={time}
-                            onChange={(e) => setTime(e.target.value)}
-                            className="outline-none text-[#017484]"
-                        />
-                    </div>
-
-                    {/* DATE (updated to include outlined icon) */}
-                    <div className="flex items-center gap-2 text-[15px] font-medium text-[#52A9A2]">
+                    {/* 🔹 DATE ROW */}
+                    <div className={`flex gap-6 items-center transition-all ${isEditing ? "opacity-100" : "opacity-60"}`}>
                         <img src={CalendarIcon} className="w-[20px] opacity-70" />
-                        <input
-                            disabled={!isEditing}
-                            type="date"
-                            value={date}
-                            onChange={(e) => setDate(e.target.value)}
-                            className="outline-none text-[#52A9A2]"
-                        />
+                        <div className="flex flex-col flex-1">
+                            <label className="font-semibold text-[12px] text-[#017484]">Start Date</label>
+                            <input
+                                disabled={!isEditing}
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="outline-none text-[12px] text-[#017484]"
+                            />
+                        </div>
+
+                        {!isTask && (
+                            <div className="flex flex-col flex-1">
+                                <label className="font-semibold text-[12px] text-[#017484]">End Date</label>
+                                <input
+                                    disabled={!isEditing}
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className="outline-none text-[12px] text-[#017484]"
+                                />
+                            </div>
+                        )}
                     </div>
 
-                    {/* CATEGORY TAG */}
-                    {isTask && data.categories?.name && (
-                        <div
-                            className="inline-block text-[13px] px-3 py-1 rounded-full font-semibold"
-                            style={{
-                                background: data.categories.color_code + "20",
-                                color: data.categories.color_code
-                            }}
-                        >
-                            {data.categories.name}
+                    {/* 🔹 TIME ROW */}
+                    <div className={`flex gap-6 items-center transition-all ${isEditing ? "opacity-100" : "opacity-60"}`}>
+                        <img src={ClockIcon} className="h-6 w-6 opacity-70" />
+                        <div className="flex flex-col flex-1">
+                            <label className="font-semibold text-[12px] text-[#017484]">Start Time</label>
+                            <input
+                                disabled={!isEditing}
+                                type="time"
+                                value={startTime}
+                                onChange={(e) => setStartTime(e.target.value)}
+                                className="outline-none text-[12px] text-[#017484]"
+                            />
                         </div>
-                    )}
+
+                        {!isTask && (
+                            <div className="flex flex-col flex-1">
+                                <label className="font-semibold text-[12px] text-[#017484]">End Time</label>
+                                <input
+                                    disabled={!isEditing}
+                                    type="time"
+                                    value={endTime}
+                                    onChange={(e) => setEndTime(e.target.value)}
+                                    className="outline-none text-[12px] text-[#017484]"
+                                />
+                            </div>
+                        )}
+                    </div>
+
+                    {/* TAGS */}
+                    <div className="flex gap-4 items-center flex-wrap">
+                        {data.categories?.name && (
+                            <span
+                                className="text-[12px] py-1 rounded-full font-semibold"
+                                style={{ background: data.categories.color_code + "20", color: data.categories.color_code }}
+                            >
+                                {data.categories.name}
+                            </span>
+                        )}
+
+                        {reminderValue && (
+                            <span className="text-[12px] text-[#4E7E84] font-semibold">
+                                ⏰ {reminderValue} {reminderUnit} before
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 {/* FOOTER */}
@@ -167,32 +202,20 @@ export default function DetailsModal({ data, onClose, refresh }) {
                     {!isDeleted ? (
                         <>
                             {!isEditing ? (
-                                <button
-                                    onClick={() => setIsEditing(true)}
-                                    className="w-full py-3 bg-[#00C5C7] text-white font-bold rounded-[14px] text-[15px]"
-                                >
+                                <button onClick={() => setIsEditing(true)} className="w-full py-3 bg-[#00C5C7] text-white font-bold rounded-[14px] text-[15px]">
                                     Edit
                                 </button>
                             ) : (
-                                <button
-                                    onClick={handleSave}
-                                    className="w-full py-3 bg-[#2ECC71] text-white font-bold rounded-[14px] text-[15px]"
-                                >
+                                <button onClick={handleSave} className="w-full py-3 bg-[#2ECC71] text-white font-bold rounded-[14px] text-[15px]">
                                     Save Changes
                                 </button>
                             )}
-                            <button
-                                onClick={handleDelete}
-                                className="w-full py-3 bg-[#FF6B6B] text-white font-bold rounded-[14px] text-[15px]"
-                            >
+                            <button onClick={handleDelete} className="w-full py-3 bg-[#FF6B6B] text-white font-bold rounded-[14px] text-[15px]">
                                 Delete {isTask ? "Task" : "Event"}
                             </button>
                         </>
                     ) : (
-                        <button
-                            onClick={undoDelete}
-                            className="w-full py-3 bg-[#4EC6AF] text-white font-bold rounded-[14px] text-[15px]"
-                        >
+                        <button onClick={undoDelete} className="w-full py-3 bg-[#4EC6AF] text-white font-bold rounded-[14px] text-[15px]">
                             Undo
                         </button>
                     )}

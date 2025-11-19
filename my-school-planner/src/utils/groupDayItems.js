@@ -1,33 +1,22 @@
+const DEFAULT_COLOR = "#02646EB3";
+
 export function groupDayItems(tasks = [], events = []) {
 
-    // Combine tasks + events into unified structure
     const items = [
         ...tasks.map(t => ({
-            id: t.id,
-            title: t.title,
-            time: t.time,
-            date: t.date,
-            category: t.category || null,
-            color: t.color || "#00B3C7",
-            type: "task",
-            subcategory: t.subcategory || null
+            ...t,
+            color: t.color || DEFAULT_COLOR,
+            type: "task"
         })),
         ...events.map(e => ({
-            id: e.id,
-            title: e.title,
-            time: e.time,
-            date: e.date,
-            category: e.category || null,
-            color: e.color || "#F55D5D",
-            type: "event",
-            subcategory: e.subcategory || null
+            ...e,
+            color: e.color || DEFAULT_COLOR,
+            type: "event"
         }))
     ];
 
-    // Sort by time ascending
     items.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 
-    // Group into category map
     const map = new Map();
     items.forEach(item => {
         const key = item.category || "Uncategorized";

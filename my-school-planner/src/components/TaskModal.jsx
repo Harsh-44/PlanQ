@@ -10,27 +10,26 @@ const getToday = () => new Date().toISOString().slice(0, 10);
 const getStartTime = () => `${pad2((new Date().getHours() + 1) % 24)}:00`;
 const getEndTime = () => `${pad2((new Date().getHours() + 2) % 24)}:00`;
 
-export default function TaskModal({ onClose, refresh }) {
-
+export default function TaskModal({ onClose, refresh, showToast }) {   // <-- updated
     const [visible, setVisible] = useState(false);
 
-    // --- Drag state ---
+    // Drag
     const [dragOffset, setDragOffset] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     const dragStartYRef = useRef(0);
 
-    // Category selection
+    // Category
     const [showCategoryPage, setShowCategoryPage] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [selectedSubcategory, setSelectedSubcategory] = useState(null);
-    const defaultDot = "#C9D7D8";
+    const defaultDot = "#02646EB3";
 
-    // Form data
+    // Form
     const [mode, setMode] = useState("event");
-    const [fade, setFade] = useState(true); // fade animation
+    const [fade, setFade] = useState(true);
+    const [saving, setSaving] = useState(false);
 
     const [title, setTitle] = useState("");
-
     const [allDay, setAllDay] = useState(false);
     const [startDate, setStartDate] = useState(getToday());
     const [endDate, setEndDate] = useState(getToday());
@@ -42,22 +41,10 @@ export default function TaskModal({ onClose, refresh }) {
     const [repeat, setRepeat] = useState("none");
     const [notes, setNotes] = useState("");
 
-    // Show slide animation
     useEffect(() => {
         setTimeout(() => setVisible(true), 10);
     }, []);
 
-    // Fade animation on tab switch
-    const switchMode = (newMode) => {
-        if (newMode === mode) return;
-        setFade(false);
-        setTimeout(() => {
-            setMode(newMode);
-            setFade(true);
-        }, 150);
-    };
-
-    // ---- Closing ----
     function smoothClose() {
         setVisible(false);
         setIsDragging(false);
@@ -65,7 +52,6 @@ export default function TaskModal({ onClose, refresh }) {
         setTimeout(onClose, 250);
     }
 
-    // ---- Drag Handlers ----
     function startDrag(clientY) {
         dragStartYRef.current = clientY;
         setIsDragging(true);
@@ -73,9 +59,9 @@ export default function TaskModal({ onClose, refresh }) {
 
     function moveDrag(clientY, e) {
         if (!isDragging) return;
-        const delta = clientY - dragStartYRef.current;
-        if (delta > 0) {
-            setDragOffset(delta);
+        const dy = clientY - dragStartYRef.current;
+        if (dy > 0) {
+            setDragOffset(dy);
             if (e?.cancelable) e.preventDefault();
         }
     }
@@ -83,30 +69,38 @@ export default function TaskModal({ onClose, refresh }) {
     function endDrag() {
         if (!isDragging) return;
         setIsDragging(false);
-
-        if (dragOffset > 120) {
-            smoothClose();
-        } else {
-            setDragOffset(0);
-        }
+        dragOffset > 120 ? smoothClose() : setDragOffset(0);
     }
+
+    const switchMode = (next) => {
+        if (next === mode) return;
+        setFade(false);
+        setTimeout(() => {
+            setMode(next);
+            setFade(true);
+        }, 150);
+    };
 
     async function submit(e) {
         e.preventDefault();
         if (!title.trim()) return;
 
+        setSaving(true);
+
         const shared = {
             title,
             notes,
             category_id: selectedCategory?.id || null,
-            subcategory_id: selectedSubcategory?.id || null
+            subcategory_id: selectedSubcategory?.id || null,
+            reminder_value: reminder !== "0" ? Number(reminder) : null,
+            reminder_unit: reminder !== "0" ? "minutes" : null
         };
 
         if (mode === "task") {
             await createTask({
                 ...shared,
                 date: startDate,
-                time: null
+                time: startTime
             });
         } else {
             await createEvent({
@@ -119,7 +113,14 @@ export default function TaskModal({ onClose, refresh }) {
         }
 
         refresh();
-        smoothClose();
+
+        // 🎉 SHOW SUCCESS TOAST
+        showToast("Successfully created!");
+
+        setTimeout(() => {
+            setSaving(false);
+            smoothClose();
+        }, 500);
     }
 
     const Row = ({ children }) => (
@@ -128,7 +129,16 @@ export default function TaskModal({ onClose, refresh }) {
 
     return (
         <>
-            {/* Backdrop */}
+            <style>
+                {`
+                @keyframes spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+                `}
+            </style>
+
+            {/* Dim Background */}
             <div
                 className={`fixed inset-0 bg-black/40 transition-opacity duration-300 ${
                     visible ? "opacity-100" : "opacity-0"
@@ -136,7 +146,7 @@ export default function TaskModal({ onClose, refresh }) {
                 onClick={() => !showCategoryPage && smoothClose()}
             />
 
-            {/* Bottom Sheet */}
+            {/* Modal */}
             <div
                 className={`fixed bottom-0 left-1/2 z-[9999] w-full max-w-[430px] -translate-x-1/2 
                 bg-white rounded-t-[28px] px-5 pt-4 pb-6 shadow-[0_-5px_18px_rgba(0,0,0,0.15)]
@@ -150,7 +160,7 @@ export default function TaskModal({ onClose, refresh }) {
                 onMouseUp={endDrag}
                 onMouseLeave={endDrag}
             >
-                {/* Drag handle */}
+                {/* Drag Handle */}
                 <div
                     className="mx-auto mb-4 h-[5px] w-[46px] bg-[#D6EDEE] rounded-full cursor-grab"
                     onMouseDown={(e) => startDrag(e.clientY)}
@@ -159,7 +169,7 @@ export default function TaskModal({ onClose, refresh }) {
                     onTouchEnd={endDrag}
                 />
 
-                {/* TAB SWITCH */}
+                {/* Tabs */}
                 <SegmentedTabs
                     tabs={[
                         { id: "event", label: "Event" },
@@ -169,27 +179,57 @@ export default function TaskModal({ onClose, refresh }) {
                     onTabChange={switchMode}
                 />
 
-                {/* FORM CONTENT WITH FADE */}
+                {/* Form */}
                 <form
                     onSubmit={submit}
                     className={`space-y-5 transition-opacity duration-300 ${
                         fade ? "opacity-100" : "opacity-0"
                     }`}
                 >
-                    {/* Title */}
+                    {/* TITLE */}
                     <Row>
                         <input
                             placeholder="Add title"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full pb-1 text-[18px] font-semibold text-[#017484] outline-none placeholder:text-[#7BA7AC]"
+                            className="w-full mt-3 pb-1 text-[18px] font-semibold text-[#017484] outline-none placeholder:text-[#7BA7AC]"
                         />
                     </Row>
 
-                    {/* EVENT-ONLY BLOCK */}
+                    {/* TASK MODE */}
+                    {mode === "task" && (
+                        <>
+                            <Row>
+                                <div className="flex justify-between items-center w-full">
+                                    <span className="text-[13px] text-[#02646E]">Start Date</span>
+
+                                    <input
+                                        type="date"
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        className="text-[13px] text-[#02646E] font-semibold outline-none bg-transparent text-right"
+                                    />
+                                </div>
+                            </Row>
+
+                            <Row>
+                                <div className="flex justify-between items-center w-full">
+                                    <span className="text-[13px] text-[#4E7E84]">Start Time</span>
+
+                                    <input
+                                        type="time"
+                                        value={startTime}
+                                        onChange={(e) => setStartTime(e.target.value)}
+                                        className="text-[13px] text-[#017484] font-semibold outline-none bg-transparent text-right"
+                                    />
+                                </div>
+                            </Row>
+                        </>
+                    )}
+
+                    {/* EVENT MODE */}
                     {mode === "event" && (
                         <>
-                            {/* All-day toggle */}
                             <Row>
                                 <div className="flex items-center justify-between text-[13px] text-[#4E7E84]">
                                     <span>🕒 All day</span>
@@ -198,28 +238,27 @@ export default function TaskModal({ onClose, refresh }) {
                                         type="button"
                                         onClick={() => setAllDay(!allDay)}
                                         className={`relative w-[42px] h-[24px] rounded-full transition-all duration-200
-                                        ${allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"}`}
+                                                ${allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"}`}
                                     >
                                         <div
                                             className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-md transition-all duration-200
-                                            ${allDay ? "translate-x-[20px]" : "translate-x-[2px]"}`}
+                                                ${allDay ? "translate-x-[20px]" : "translate-x-[2px]"}`}
                                         />
                                     </button>
                                 </div>
                             </Row>
 
-                            {/* Date + Time */}
                             <div className="rounded-[22px] border border-[#B5D9DB] bg-[#F8FEFF] px-6 py-4 flex justify-center gap-10">
-
-                                {/* Start */}
                                 <div className="flex flex-col text-center font-semibold text-[#017484] text-[14px] gap-3">
-                                    <div className="relative">{startDate}
+                                    <div className="relative">
+                                        {startDate}
                                         <input type="date" className="absolute inset-0 opacity-0 cursor-pointer"
                                                value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                                     </div>
 
                                     {!allDay && (
-                                        <div className="relative">{startTime}
+                                        <div className="relative">
+                                            {startTime}
                                             <input type="time" className="absolute inset-0 opacity-0 cursor-pointer"
                                                    value={startTime} onChange={(e) => setStartTime(e.target.value)} />
                                         </div>
@@ -228,15 +267,16 @@ export default function TaskModal({ onClose, refresh }) {
 
                                 <span className="text-[#9AB4B7] flex items-center">→</span>
 
-                                {/* End */}
                                 <div className="flex flex-col text-center font-semibold text-[#017484] text-[14px] gap-3">
-                                    <div className="relative">{endDate}
+                                    <div className="relative">
+                                        {endDate}
                                         <input type="date" className="absolute inset-0 opacity-0 cursor-pointer"
                                                value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                                     </div>
 
                                     {!allDay && (
-                                        <div className="relative">{endTime}
+                                        <div className="relative">
+                                            {endTime}
                                             <input type="time" className="absolute inset-0 opacity-0 cursor-pointer"
                                                    value={endTime} onChange={(e) => setEndTime(e.target.value)} />
                                         </div>
@@ -246,10 +286,10 @@ export default function TaskModal({ onClose, refresh }) {
                         </>
                     )}
 
-                    {/* Category */}
+                    {/* CATEGORY */}
                     <Row>
                         <div
-                            className="flex items-center justify-between cursor-pointer text-[13px] text-[#4E7E84]"
+                            className="flex items-center justify-between cursor-pointer text-[13px] text-[#02646E]/50"
                             onClick={() => setShowCategoryPage(true)}
                         >
                             <span>Category</span>
@@ -275,13 +315,13 @@ export default function TaskModal({ onClose, refresh }) {
                             placeholder="Location"
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
-                            className="w-full text-[13px] outline-none text-[#4E7E84]"
+                            className="w-full text-[13px] outline-none text-[#02646E]"
                         />
                     </Row>
 
                     {/* Reminder */}
                     <Row>
-                        <select value={reminder} onChange={(e) => setReminder(e.target.value)} className="w-full text-[13px] outline-none">
+                        <select value={reminder} onChange={(e) => setReminder(e.target.value)} className="w-full text-[13px] outline-none text-[#02646E]/50">
                             <option value="0">Don't set</option>
                             <option value="5">5 mins before</option>
                             <option value="10">10 mins before</option>
@@ -292,7 +332,7 @@ export default function TaskModal({ onClose, refresh }) {
 
                     {/* Repeat */}
                     <Row>
-                        <select value={repeat} onChange={(e) => setRepeat(e.target.value)} className="w-full text-[13px] outline-none">
+                        <select value={repeat} onChange={(e) => setRepeat(e.target.value)} className="w-full text-[13px] outline-none text-[#02646E]/50">
                             <option value="none">Don't repeat</option>
                             <option value="daily">Every day</option>
                             <option value="weekly">Every week</option>
@@ -305,27 +345,54 @@ export default function TaskModal({ onClose, refresh }) {
                             placeholder="Notes"
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
-                            className="w-full text-[13px] resize-none outline-none text-[#4E7E84]"
+                            className="w-full text-[13px] resize-none outline-none text-[#02646E]"
                         />
                     </Row>
 
-                    {/* Action buttons */}
+                    {/* BUTTONS */}
                     <div className="flex justify-end gap-5 text-[13px]">
                         <button type="button" onClick={smoothClose} className="text-[#7BA7AC]">
                             Cancel
                         </button>
+
                         <button
                             type="submit"
-                            disabled={!title.trim()}
-                            className="px-6 py-2 rounded-[14px] text-white bg-[#00C5C7] font-semibold shadow-md disabled:opacity-40"
+                            disabled={!title.trim() || saving}
+                            style={{
+                                padding: "10px 22px",
+                                borderRadius: "14px",
+                                background: "#00C5C7",
+                                color: "white",
+                                fontWeight: 600,
+                                fontSize: "14px",
+                                boxShadow: "0px 4px 18px rgba(0,197,199,0.25)",
+                                opacity: (!title.trim() || saving) ? 0.6 : 1,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "10px",
+                                justifyContent: "center",
+                                cursor: (!title.trim() || saving) ? "not-allowed" : "pointer",
+                                transition: "0.25s"
+                            }}
                         >
-                            Save
+                            {saving ? (
+                                <>
+                                    <div style={{
+                                        width: "10px",
+                                        height: "10px",
+                                        borderRadius: "50%",
+                                        border: "2px solid white",
+                                        borderTopColor: "rgba(255,255,255,0.3)",
+                                        animation: "spin .6s linear infinite"
+                                    }}></div>
+                                    Saving…
+                                </>
+                            ) : "Save"}
                         </button>
                     </div>
                 </form>
             </div>
 
-            {/* CATEGORY SUBPAGE */}
             {showCategoryPage && (
                 <CategoryPage
                     currentSelection={{

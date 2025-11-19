@@ -16,8 +16,9 @@ const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thur", "Fri", "Sat", "Sun"];
 export const WEEKDAY_LABELS_CONST = WEEKDAY_LABELS;
 
 /* ----------------- helpers ----------------- */
+// 🔹 Fixed: no more UTC shifting
 export function toISODate(date) {
-    return date.toISOString().slice(0, 10);
+    return date.toLocaleDateString("en-CA"); // YYYY-MM-DD
 }
 
 export function formatTime12h(t) {
@@ -45,14 +46,14 @@ export function getMonthMatrix(baseDate) {
     const year = baseDate.getFullYear();
     const month = baseDate.getMonth();
     const first = new Date(year, month, 1);
-    const firstWeekday = (first.getDay() + 6) % 7;
+
+    // 🔹 Correct monthly alignment
+    const firstWeekday = first.getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     const cells = [];
     for (let i = 0; i < firstWeekday; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) {
-        cells.push(new Date(year, month, d));
-    }
+    for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
 
     while (cells.length % 7 !== 0) cells.push(null);
 
@@ -60,11 +61,9 @@ export function getMonthMatrix(baseDate) {
     for (let i = 0; i < cells.length; i += 7) {
         weeks.push(cells.slice(i, i + 7));
     }
-
     return weeks;
 }
 
-// Week start (Monday)
 export function getWeekStart(date) {
     const d = new Date(date);
     const day = (d.getDay() + 6) % 7;
@@ -104,6 +103,8 @@ export default function CalendarPage() {
                     getEvents(),
                 ]);
 
+                const DEFAULT_COLOR = "#02646EB3";
+
                 const mappedTasks = (taskRows || []).map((t) => ({
                     id: t.id,
                     date: t.date,
@@ -111,10 +112,9 @@ export default function CalendarPage() {
                     title: t.title,
                     kind: "task",
                     category: t.categories?.name || null,
-                    color: t.categories?.color_code || "#00B3C7",
-                    subcategory: t.subcategories?.name || null,  // ✅ FIXED
+                    color: t.categories?.color_code || DEFAULT_COLOR,
+                    subcategory: t.subcategories?.name || null,
                 }));
-
 
                 const mappedEvents = (eventRows || []).map((e) => ({
                     id: e.id,
@@ -123,10 +123,9 @@ export default function CalendarPage() {
                     title: e.title,
                     kind: "event",
                     category: e.categories?.name || null,
-                    color: e.categories?.color_code || "#F55D5D",
-                    subcategory: e.subcategories?.name || null,  // ✅ FIXED
+                    color: e.categories?.color_code || DEFAULT_COLOR,
+                    subcategory: e.subcategories?.name || null,
                 }));
-
 
                 setTasks(mappedTasks);
                 setEvents(mappedEvents);
@@ -172,7 +171,7 @@ export default function CalendarPage() {
     return (
         <div className="min-h-screen bg-white px-5 pb-[110px]">
 
-            {/* Top Bar (cleaned) */}
+            {/* Top Bar */}
             <div className="flex items-center pt-4 pb-3 justify-between">
                 <button type="button" className="text-2xl text-[#017484]">☰</button>
 
@@ -186,7 +185,6 @@ export default function CalendarPage() {
                     </div>
                 </div>
 
-                {/* 🔹 Right side now empty (clean minimal UI) */}
                 <div className="w-[40px]" />
             </div>
 
@@ -206,17 +204,25 @@ export default function CalendarPage() {
                 <WeeklyView tasks={tasks} events={events} />
             )}
 
-            {/* Day detail list */}
+            {/* Selected Day List */}
             {mode === "monthly" && listExpanded && (
                 <DayTaskList dayLabel={dayLabel} grouped={grouped} />
             )}
 
-            {/* Bottom quick add */}
             <QuickAddBar
                 value={quickText}
                 onChange={setQuickText}
-                onAdd={() => {}}
+                refresh={async () => {
+                    const [taskRows, eventRows] = await Promise.all([
+                        getTasks(),
+                        getEvents(),
+                    ]);
+                    setTasks(taskRows);
+                    setEvents(eventRows);
+                }}
             />
+
+
         </div>
     );
 }

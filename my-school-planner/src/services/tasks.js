@@ -1,5 +1,7 @@
 import { supabase } from '../library/supabase'
 
+const DEFAULT_COLOR = "#02646EB3";
+
 /**
  * Create a new task in the database.
  *
@@ -21,10 +23,14 @@ import { supabase } from '../library/supabase'
  *   notes: "Remember to push to GitHub"
  * });
  *
+ * NOTE: We NO LONGER store `color_code` inside the tasks table.
+ * Color is retrieved from the *categories* table.
+ *
  * @param {Object} payload - Task fields to insert.
  * @throws Will throw an error if Supabase insert fails.
  */
 export async function createTask(payload) {
+
   const { error } = await supabase
       .from("tasks")
       .insert(payload)
@@ -72,7 +78,11 @@ export async function getTasks() {
       .order("time")
 
   if (error) throw error
-  return data
+
+  return data.map(t => ({
+    ...t,
+    color: t.categories?.color_code || DEFAULT_COLOR
+  }))
 }
 
 /**

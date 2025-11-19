@@ -1,5 +1,7 @@
 import { supabase } from '../library/supabase'
 
+const DEFAULT_COLOR = "#02646EB3";
+
 /**
  * Create a new event in the database.
  *
@@ -20,17 +22,20 @@ import { supabase } from '../library/supabase'
  *   title: "Math Exam",
  *   is_all_day: false,
  *   start_date: "2025-12-01",
- *   start_date: "2025-12-01",
  *   start_time: "09:00",
  *   end_time: "11:00",
  *   category_id: selectedCategoryId,
  *   notes: "Bring calculator"
  * });
  *
+ * NOTE: We NO LONGER store `color_code` inside the events table.
+ * Color now comes from the `categories` relation.
+ *
  * @param {Object} payload - Event data.
  * @throws Will throw an error if Supabase insert fails.
  */
 export async function createEvent(payload) {
+
   const { error } = await supabase
       .from("events")
       .insert(payload)
@@ -78,7 +83,11 @@ export async function getEvents() {
       .order("start_time")
 
   if (error) throw error
-  return data
+
+  return data.map(e => ({
+    ...e,
+    color: e.categories?.color_code || DEFAULT_COLOR
+  }))
 }
 
 /**

@@ -11,18 +11,20 @@ import TipMessage from "../components/TipMessage";
 import ScheduleTimeline from "../components/ScheduleTimeline";
 import TaskModal from "../components/TaskModal";
 import DateHeader from "../components/DateHeader";
-import OverviewStatCard from "../components/OverviewStatCard.jsx"; // renamed
+import OverviewStatCard from "../components/OverviewStatCard.jsx";
 import DetailsModal from "../components/DetailsModal.jsx";
 
 import useToast from "../hooks/useToast";
 import Toast from "../components/Toast";
 
-// ---- ICON IMPORTS ----
-import ClassesIcon from "../assets/icons/Filled/classes_fill.svg?url"; // renamed meaning (now events)
+// ---- ICONS ----
+import ClassesIcon from "../assets/icons/Filled/classes_fill.svg?url";
 import TasksIcon from "../assets/icons/Filled/tasks_fill.svg?url";
 import RemindersIcon from "../assets/icons/Filled/reminders_fill.svg?url";
 import ChatbotIcon from "../assets/icons/Outlined/chatbot_outline.svg?url";
 import CloseIcon from "../assets/icons/Outlined/close_circled_outline.svg?url";
+import AshleyAvatar from "../assets/ashley.png";
+
 
 /* ---------- Helpers ---------- */
 function formatTime12h(t) {
@@ -49,7 +51,8 @@ function mapEvents(events, selectedDate) {
         }));
 }
 
-/* ---------- Page Component ---------- */
+
+/* ---------- MAIN PAGE ---------- */
 export default function Home() {
     const [tasks, setTasks] = useState([]);
     const [events, setEvents] = useState([]);
@@ -61,18 +64,30 @@ export default function Home() {
 
     const { toast, showToast, closeToast } = useToast();
 
+
+    /* ---------- FIXED: NORMALIZED REFRESH ---------- */
     async function refreshData() {
         try {
-            const [tasksData, eventsData] = await Promise.all([
-                getTasks(),
-                getEvents(),
-            ]);
-            setTasks(tasksData || []);
-            setEvents(eventsData || []);
+            const [tasksData, eventsData] = await Promise.all([getTasks(), getEvents()]);
+
+            const mappedTasks = (tasksData || []).map(t => ({
+                ...t,
+                reminder: t.reminder ?? t.reminder_time ?? t.reminder_minutes_before ?? 0
+            }));
+
+            const mappedEvents = (eventsData || []).map(e => ({
+                ...e,
+                reminder: e.reminder ?? e.reminder_time ?? e.reminder_minutes_before ?? 0
+            }));
+
+            setTasks(mappedTasks);
+            setEvents(mappedEvents);
+
         } catch (err) {
             console.error(err);
         }
     }
+
 
     useEffect(() => {
         refreshData().finally(() => {
@@ -80,44 +95,40 @@ export default function Home() {
         });
     }, []);
 
+    useEffect(() => {
+        const handler = (e) => showToast(e.detail);
+
+        window.addEventListener("showToast", handler);
+        return () => window.removeEventListener("showToast", handler);
+    }, []);
+
+
     const scheduleItems = mapEvents(events, selectedDate);
 
-    /* ---------- OVERVIEW COUNTS ---------- */
     const todaysTasks = tasks.filter((t) => sameDay(t.date, selectedDate));
     const todaysEvents = events.filter((e) => sameDay(e.start_date, selectedDate));
 
+    /* ---------- FIXED REMINDERS COUNT ---------- */
     const remindersCount =
-        [...tasks, ...events].filter((item) => item.reminder_time).length;
+        [...tasks, ...events].filter((i) => i.reminder_value && i.reminder_value > 0).length;
+
+
 
     function pluralize(count, word) {
         return count === 1 ? word : word + "s";
     }
 
 
-    /* ---------- Tabs ---------- */
+    /* ---------- TABS ---------- */
     const plannerTabs = [
         {
             id: "overview",
             label: "Overview",
             content: (
                 <div className="flex gap-3">
-                    <OverviewStatCard
-                        icon={ClassesIcon}
-                        label={pluralize(todaysEvents.length, "event")}
-                        value={todaysEvents.length}
-                    />
-
-                    <OverviewStatCard
-                        icon={TasksIcon}
-                        label={pluralize(todaysTasks.length, "task")}
-                        value={todaysTasks.length}
-                    />
-
-                    <OverviewStatCard
-                        icon={RemindersIcon}
-                        label={pluralize(remindersCount, "reminder")}
-                        value={remindersCount}
-                    />
+                    <OverviewStatCard icon={ClassesIcon} label={pluralize(todaysEvents.length, "event")} value={todaysEvents.length} />
+                    <OverviewStatCard icon={TasksIcon} label={pluralize(todaysTasks.length, "task")} value={todaysTasks.length} />
+                    <OverviewStatCard icon={RemindersIcon} label={pluralize(remindersCount, "reminder")} value={remindersCount} />
                 </div>
             ),
         },
@@ -125,12 +136,9 @@ export default function Home() {
             id: "schedule",
             label: "Schedule",
             content: (
-                <ScheduleTimeline
-                    items={scheduleItems.length ? scheduleItems : undefined}
-                />
+                <ScheduleTimeline items={scheduleItems.length ? scheduleItems : undefined} />
             ),
         },
-
         {
             id: "tasks",
             label: "Tasks",
@@ -158,9 +166,7 @@ export default function Home() {
                                 task={task}
                                 onView={() => setSelectedDetails(task)}
                                 onRemove={(removedTask) => {
-                                    setTasks((prev) =>
-                                        prev.filter((item) => item.id !== removedTask.id)
-                                    );
+                                    setTasks((prev) => prev.filter((item) => item.id !== removedTask.id));
 
                                     showToast(
                                         `Completed "${removedTask.title}"`,
@@ -170,8 +176,14 @@ export default function Home() {
                                                 date: removedTask.date,
                                                 time: removedTask.time,
                                                 notes: removedTask.notes,
-                                                category_id: removedTask.category_id
+                                                category_id: removedTask.category_id,
+                                                subcategory_id: removedTask.subcategory_id ?? null,
+                                                location: removedTask.location ?? "",
+                                                reminder_value: removedTask.reminder_value ?? null,
+                                                reminder_unit: removedTask.reminder_unit ?? null,
+                                                repeat: removedTask.repeat ?? "none"
                                             });
+
 
                                             refreshData();
                                         }
@@ -188,14 +200,17 @@ export default function Home() {
         },
     ];
 
+
     /* ---------- DEADLINES ---------- */
-    const deadlineEvents = events.filter(
-        (e) => e.categories?.name?.toLowerCase() === "deadline"
+    const deadlineEvents = events.filter((e) =>
+        e.categories?.name?.toLowerCase().includes("dead")
     );
 
     const sortedDeadlines = deadlineEvents.sort(
         (a, b) => (a.start_time || "").localeCompare(b.start_time || "")
     );
+
+
 
     return (
         <>
@@ -203,21 +218,19 @@ export default function Home() {
                 {/* HEADER */}
                 <div className="py-4 flex items-center">
                     <div>
-                        <h2 className="m-0 text-xl font-bold text-[#086C76]">
-                            Hey Ashley! 👋
-                        </h2>
+                        <h2 className="m-0 text-xl font-bold text-[#086C76]">Hey Ashley! 👋</h2>
                         <p className="m-0 text-[13px] font-medium text-[#086C76]">
                             Ready to be productive?
                         </p>
                     </div>
-                    <div className="ml-auto h-11 w-11 rounded-full border-[3px] border-[#E6FAFF] bg-[#F5D9E6]" />
+                    <img src={AshleyAvatar} alt="Ashley" className="ml-auto h-11 w-11 rounded-full border-[2px] border-teal-600 object-cover" />
                 </div>
 
                 {/* TIP */}
                 {showTip && (
                     <TipMessage
                         title="Get help, stay on track"
-                        body="Head over to the chatbot to upload your schedule to extract deadlines, or quickly add tasks."
+                        body="head over to the chatbot to upload your schedule to extract deadlines, or quickly add tasks."
                         onClose={() => setShowTip(false)}
                         icon={ChatbotIcon}
                         closeIcon={CloseIcon}
@@ -251,6 +264,8 @@ export default function Home() {
                                 notes={e.notes}
                                 timeLabel={formatTime12h(e.start_time)}
                                 taskTime={e.start_time}
+                                categoryColor={e.categories?.color_code}
+                                eventDate={e.start_date}
                                 onView={() => setSelectedDetails(e)}
                             />
                         ))
@@ -258,6 +273,7 @@ export default function Home() {
                         <p className="text-[#7BA7AC] text-[13px]">No deadlines yet.</p>
                     )}
                 </div>
+
 
                 {/* PLANNER */}
                 <div className="mt-3">
@@ -272,8 +288,13 @@ export default function Home() {
             <AddTaskButton onClick={() => setShowTaskModal(true)} />
 
             {showTaskModal && (
-                <TaskModal onClose={() => setShowTaskModal(false)} refresh={refreshData} />
+                <TaskModal
+                    onClose={() => setShowTaskModal(false)}
+                    refresh={refreshData}
+                    showToast={showToast}
+                />
             )}
+
 
             {selectedDetails && (
                 <DetailsModal
