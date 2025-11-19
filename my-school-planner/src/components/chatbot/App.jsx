@@ -1,18 +1,26 @@
 import { useState } from "react";
-import Chatbot from "./Chatbot";
-import HistorySidebar from "./HistorySidebar";
+import Chatbot from "./components/Chatbot";
+import HistorySidebar from "./components/HistorySidebar";
+import BottomNav from "./components/BottomNav";
 
 export default function App() {
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-white">
+    <div className="relative min-h-screen bg-white">
 
-      {/* Right-side history panel */}
-      <HistorySidebar open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      {/* MAIN PAGE */}
+      <Chatbot onOpenHistory={() => setIsHistoryOpen(true)} />
 
-      {/* Chatbot main screen */}
-      <Chatbot onOpenHistory={() => setHistoryOpen(true)} />
+      {/* SIDEBAR */}
+      <HistorySidebar
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+      />
+
+      {/* BOTTOM NAV */}
+      <BottomNav />
     </div>
   );
 }
+

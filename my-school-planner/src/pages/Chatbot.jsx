@@ -20,7 +20,7 @@ export default function Chatbot({ onOpenHistory }) {
       </div>
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col justify-start items-center text-center px-8 mt-20">
+      <div className="grow flex flex-col justify-start items-center text-center px-8 mt-32">
 
         <h1 className="text-4xl font-bold text-teal-700">PlanQ AI</h1>
 
