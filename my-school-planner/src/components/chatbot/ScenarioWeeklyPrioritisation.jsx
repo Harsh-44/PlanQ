@@ -193,6 +193,7 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
     const [messages, setMessages] = useState([]);
     const [step, setStep] = useState("initial");
     const hasStarted = useRef(false);
+    const [isTyping, setIsTyping] = useState(false);
 
     const addMessage = (msg) => setMessages((prev) => [...prev, msg]);
     const addText = (role, text) => addMessage(createTextMessage(role, text));
@@ -204,6 +205,9 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
 
         // 1. User starts the scenario
         addText("user", "I want to prioritise my tasks for this week.");
+
+        // bot is "pulling from calendar"
+        setIsTyping(true);
 
         // 2a. System pulls from calendar
         setTimeout(() => {
@@ -236,7 +240,8 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
             );
 
             setStep("awaitConfirmTasks");
-        }, 1200);
+            setIsTyping(false);
+        }, 1500);
     }, []);
 
     /* ---------------------- HANDLERS ---------------------- */
@@ -247,9 +252,15 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
         // 3b. Student confirms tasks
         addText("user", "Yes, these tasks look correct.");
 
+        // bot is applying default prioritisation
+        setIsTyping(true);
+
         // 3c. Apply default prioritisation
         setTimeout(() => {
-            addText("bot", "All right. I will apply the default prioritisation for this week.");
+            addText(
+                "bot",
+                "All right. I will apply the default prioritisation for this week."
+            );
         }, 500);
 
         setTimeout(() => {
@@ -258,7 +269,8 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
                 role: "bot",
                 content: <DefaultPriorityBlock />,
             });
-        }, 1000);
+            setIsTyping(false);
+        }, 1200);
 
         setTimeout(() => {
             addText(
@@ -266,17 +278,16 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
                 "Here is the default prioritisation. If you want, you can adjust it by urgency or by weight."
             );
             setStep("awaitReprioritisationChoice");
-        }, 1500);
+        }, 1600);
     }
 
     function handleChooseWeight() {
         if (step !== "awaitReprioritisationChoice") return;
 
         // 4b. Student chooses by weight
-        addText(
-            "user",
-            "Can you reprioritise these tasks by weight instead?"
-        );
+        addText("user", "Can you reprioritise these tasks by weight instead?");
+
+        setIsTyping(true);
 
         // 4c. System reprioritises by weight
         setTimeout(() => {
@@ -292,7 +303,8 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
                 role: "bot",
                 content: <WeightPriorityBlock />,
             });
-        }, 1000);
+            setIsTyping(false);
+        }, 1200);
 
         setTimeout(() => {
             addText(
@@ -300,7 +312,7 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
                 "This is your prioritisation by weight. You can switch back to the default order or keep this version before we finalise."
             );
             setStep("awaitFinalChoice");
-        }, 1500);
+        }, 1600);
     }
 
     function handleFinalise() {
@@ -309,39 +321,32 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
         // 5b. Student is happy with current prioritisation
         addText("user", "I am happy with the current prioritisation.");
 
-        // 5c. System resends weekly focus + final prioritisation
+        setIsTyping(true);
+
+        // 5c. Weekly focus summary
         setTimeout(() => {
             addText(
                 "bot",
-                "Great. Here is your weekly focus summary based on this prioritisation."
+                "Great — here’s your weekly focus summary based on your prioritised plan."
             );
             addMessage({
                 id: weekScenarioMessageId++,
                 role: "bot",
                 content: <WeeklyFocusBlock />,
             });
+            setIsTyping(false);
         }, 500);
 
+        // Final closing line
         setTimeout(() => {
             addText(
                 "bot",
-                "And here is your final Week 3 task prioritisation by weight, which we will use as your plan for the week."
-            );
-            addMessage({
-                id: weekScenarioMessageId++,
-                role: "bot",
-                content: <WeightPriorityBlock />,
-            });
-        }, 1000);
-
-        setTimeout(() => {
-            addText(
-                "bot",
-                "You can now block focused work slots in your calendar around these tasks. When you are ready, you can end this chat."
+                "You’re all set. When you’re ready, you can end this chat or start scheduling time blocks in your calendar."
             );
             setStep("awaitEnd");
-        }, 1500);
+        }, 1200);
     }
+
 
     function handleEndChat() {
         if (typeof onEnd === "function") {
@@ -445,7 +450,7 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
 
     return (
         <div className="flex flex-col h-full">
-            <ChatMessageList messages={messages} />
+            <ChatMessageList messages={messages} isTyping={isTyping} />
             {renderControls()}
         </div>
     );

@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import ChatMessageList from "./ChatMessageList.jsx";
 
+
 let messageIdCounter = 1;
 
 function createTextMessage(role, text) {
@@ -134,6 +135,7 @@ export default function ScenarioUploadCourseHandouts() {
     const [messages, setMessages] = useState([]);
     const [step, setStep] = useState("initial");
     const hasStarted = useRef(false);
+    const [isTyping, setIsTyping] = useState(false);
 
     const addMessage = (msg) => setMessages((prev) => [...prev, msg]);
     const addText = (role, text) => addMessage(createTextMessage(role, text));
@@ -154,22 +156,40 @@ export default function ScenarioUploadCourseHandouts() {
     const handleSendTermDates = () => {
         if (step !== "awaitTermDates") return;
 
+        // User message
         addText("user", "Start date: 15 Sep 2025\nEnd date: 19 Dec 2025");
 
+        // Show typing indicator while generating response
+        setIsTyping(true);
+
+        // First bot message
         setTimeout(() => {
             addText("bot", "Thanks! Here’s your weekly breakdown for the term.");
-            addMessage({ id: messageIdCounter++, role: "bot", content: <StaticWeekTableBubble /> });
-        }, 500);
+        }, 600);
 
+        // Insert table + stop typing
+        setTimeout(() => {
+            addMessage({
+                id: messageIdCounter++,
+                role: "bot",
+                content: <StaticWeekTableBubble />,
+            });
+
+            setIsTyping(false); // typing animation ends
+        }, 1600);
+
+        // Follow-up message after the animation and table have appeared
         setTimeout(() => {
             addText("bot", "Whenever you're ready, please upload your first course handout.");
             setStep("awaitFirstFile");
-        }, 1000);
+        }, 2000);
     };
+
 
     const handleSendFirstFile = () => {
         if (step !== "awaitFirstFile") return;
 
+        // Show user file message
         addMessage({
             id: messageIdCounter++,
             role: "user",
@@ -183,29 +203,51 @@ export default function ScenarioUploadCourseHandouts() {
             ),
         });
 
-        setTimeout(() => addText("bot", "Got it! Extracting your deadlines…"), 500);
+        // Bot is working
+        setIsTyping(true);
 
+        // Bot acknowledges file and begins extraction
+        setTimeout(() => {
+            addText("bot", "Got it! Extracting your deadlines…");
+        }, 600);
+
+        // Show table AFTER "processing"
         setTimeout(() => {
             addText("bot", "Done! Here are the extracted deadlines for this module.");
-            addMessage({ id: messageIdCounter++, role: "bot", content: <TableBubble title="Module 1 Deadlines" data={COURSE_1} /> });
-        }, 1100);
+            addMessage({
+                id: messageIdCounter++,
+                role: "bot",
+                content: <TableBubble title="Module 1 Deadlines" data={COURSE_1} />,
+            });
 
+            setIsTyping(false); // stop dots after table appears
+        }, 1800);
+
+        // Ask next question AFTER animation ends
         setTimeout(() => {
             addText("bot", "Do the dates look correct?");
             setStep("awaitFirstConfirm");
-        }, 1600);
+        }, 2200);
     };
+
 
     const handleFirstAllCorrect = () => {
         if (step !== "awaitFirstConfirm") return;
+
         addText("user", "All dates correct!");
 
-        setTimeout(() => addText("bot", "Great! I’ve saved these deadlines."), 500);
+        // Quick reply (no typing needed)
+        setTimeout(() => {
+            addText("bot", "Great! I’ve saved these deadlines.");
+        }, 500);
+
         setTimeout(() => {
             addText("bot", "Would you like to upload another course handout or finish?");
             setStep("awaitContinueOrDoneAfterFirst");
-        }, 900);
+        }, 1200);
     };
+
+
 
     const handleContinueAfterFirst = () => {
         if (step !== "awaitContinueOrDoneAfterFirst") return;
@@ -220,41 +262,67 @@ export default function ScenarioUploadCourseHandouts() {
             id: messageIdCounter++,
             role: "user",
             content: (
-                <div>
+                <>
                     <div className="mb-2 text-xs font-semibold">
                         File: <span className="underline">second_module_handout.pdf</span>
                     </div>
                     <p>Here’s my second course handout!</p>
-                </div>
+                </>
             ),
         });
 
+        setIsTyping(true);
+
         setTimeout(() => {
-            addText("bot", "All right! Here are the deadlines for this module.");
-            addMessage({ id: messageIdCounter++, role: "bot", content: <TableBubble title="Module 2 Deadlines" data={COURSE_2_WRONG} /> });
+            addText("bot", "Processing your file…");
         }, 500);
+
+        setTimeout(() => {
+            addText("bot", "Here are the extracted deadlines for this module.");
+            addMessage({
+                id: messageIdCounter++,
+                role: "bot",
+                content: <TableBubble title="Module 2 Deadlines" data={COURSE_2_WRONG} />,
+            });
+
+            setIsTyping(false);
+        }, 1700);
 
         setTimeout(() => {
             addText("bot", "Do these dates look correct?");
             setStep("awaitSecondConfirmInitial");
-        }, 1000);
+        }, 2100);
     };
+
 
     const handleFlagIncorrectSecond = () => {
         if (step !== "awaitSecondConfirmInitial") return;
 
         addText("user", "The deadline for 1D Project Proposal is actually 2025-09-21.");
 
+        setIsTyping(true);
+
         setTimeout(() => {
-            addText("bot", "Thanks for spotting that! I’ve corrected the dates.");
-            addMessage({ id: messageIdCounter++, role: "bot", content: <TableBubble title="Module 2 (Updated)" data={COURSE_2} /> });
-        }, 600);
+            addText("bot", "Fixing the dates...");
+        }, 500);
+
+        setTimeout(() => {
+            addText("bot", "Updated table:");
+            addMessage({
+                id: messageIdCounter++,
+                role: "bot",
+                content: <TableBubble title="Module 2 (Updated)" data={COURSE_2} />,
+            });
+
+            setIsTyping(false);
+        }, 1600);
 
         setTimeout(() => {
             addText("bot", "Please confirm this updated table.");
             setStep("awaitSecondConfirmCorrected");
-        }, 1100);
+        }, 2000);
     };
+
 
     const handleSecondAllCorrect = () => {
         if (step !== "awaitSecondConfirmCorrected") return;
@@ -274,18 +342,29 @@ export default function ScenarioUploadCourseHandouts() {
 
         addText("user", "I’m done uploading my course handouts!");
 
-        setTimeout(() => addText("bot", "Great job! I’m compiling your overall deadline summary now…"), 500);
+        setIsTyping(true);
+
+        setTimeout(() => {
+            addText("bot", "Perfect — compiling your full term overview…");
+        }, 600);
 
         setTimeout(() => {
             addText("bot", "Here’s your combined deadline table for the entire term.");
-            addMessage({ id: messageIdCounter++, role: "bot", content: <TableBubble title="Overall Term Schedule" data={OVERALL} /> });
-        }, 1100);
+            addMessage({
+                id: messageIdCounter++,
+                role: "bot",
+                content: <TableBubble title="Overall Term Schedule" data={OVERALL} />,
+            });
+
+            setIsTyping(false);
+        }, 1900);
 
         setTimeout(() => {
             addText("bot", "Please confirm these deadlines.");
             setStep("awaitOverallConfirm");
-        }, 1600);
+        }, 2300);
     };
+
 
     const handleConfirmDeadlines = () => {
         if (step !== "awaitOverallConfirm") return;
@@ -302,7 +381,16 @@ export default function ScenarioUploadCourseHandouts() {
 
         addText("user", "Yes, add the deadlines to my calendar!");
 
-        setTimeout(() => addText("bot", "All set! Your deadlines have been added to your calendar with reminders."), 500);
+        setIsTyping(true);
+
+        setTimeout(() => {
+            addText("bot", "Adding everything to your calendar…");
+        }, 500);
+
+        setTimeout(() => {
+            addText("bot", "All set! Your deadlines now include reminders.");
+            setIsTyping(false);
+        }, 1600);
 
         setTimeout(() => {
             addMessage({
@@ -320,13 +408,14 @@ export default function ScenarioUploadCourseHandouts() {
                     </div>
                 ),
             });
-        }, 1000);
+        }, 2100);
 
         setTimeout(() => {
-            addText("bot", "Your chat has been saved in your history. Feel free to revisit anytime!");
+            addText("bot", "Your chat has been saved. Feel free to revisit anytime!");
             setStep("finished");
-        }, 1500);
+        }, 2600);
     };
+
 
     const renderControls = () => {
 
@@ -512,7 +601,7 @@ export default function ScenarioUploadCourseHandouts() {
 
     return (
         <div className="flex flex-col h-full">
-            <ChatMessageList messages={messages} />
+            <ChatMessageList messages={messages} isTyping={isTyping} />
             {renderControls()}
         </div>
     );
