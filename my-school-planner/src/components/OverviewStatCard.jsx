@@ -8,7 +8,7 @@ export default function OverviewStatCard({ icon, label, value }) {
                 alt=""
                 className="mb-2 h-[28px] w-[28px] object-contain"
             />
-            <div className="text-[14px] text-[#4E7E84]">
+            <div className="text-[13px] text-[#4E7E84]">
                 {value} {label}
             </div>
         </div>

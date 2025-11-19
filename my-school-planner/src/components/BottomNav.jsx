@@ -21,7 +21,7 @@ const navItems = [
     { path: "/", exact: true, filled: home_filled, outline: home_outline },
     { path: "/chatbot", filled: chatbot_filled, outline: chatbot_outline },
     { path: "/calendar", filled: calendar_filled, outline: calendar_outline },
-    { path: "/resources", filled: resources_filled, outline: resources_outline },
+    //{ path: "/resources", filled: resources_filled, outline: resources_outline },
     { path: "/settings", filled: settings_filled, outline: settings_outline },
 ];
 
@@ -29,14 +29,15 @@ export default function BottomNav() {
     return (
         <nav
             className="
-                fixed bottom-4 left-1/2 -translate-x-1/2
-                w-[calc(100vw-32px)] max-w-[430px]
-                h-[70px]
-                bg-[#B8E7F8]/50 backdrop-blur-sm
-                rounded-full
-                flex justify-around items-center
-                z-[200]
-            "
+        fixed bottom-4 left-1/2 -translate-x-1/2
+        px-6
+        w-[90%] max-w-[430px]
+        h-[70px]
+        bg-[#B8E7F8]/50 backdrop-blur-md
+        rounded-full
+        flex justify-between items-center
+        z-[200]
+      "
         >
             {navItems.map((item) => (
                 <NavLink
@@ -45,7 +46,7 @@ export default function BottomNav() {
                     end={item.exact}
                     className={({ isActive }) =>
                         [
-                            "transition-transform duration-200",
+                            "transition-transform duration-200 flex justify-center items-center",
                             isActive ? "scale-110 opacity-100" : "opacity-60",
                         ].join(" ")
                     }

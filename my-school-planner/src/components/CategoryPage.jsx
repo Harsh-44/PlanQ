@@ -6,6 +6,12 @@ import {
     createSubcategory
 } from "../services/categories.js";
 
+// NEW: Import arrow icon
+import ArrowIcon from "../assets/icons/Outlined/arrow_outline_secondary.svg";
+
+const DEFAULT_COLOR = "#02646EB3"; // 70% opacity version (saved value)
+const DEFAULT_PICKER_COLOR = "#02646E"; // base 6-digit for picker
+
 export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
     const [categories, setCategories] = useState([]);
@@ -16,13 +22,11 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
     const [expanded, setExpanded] = useState(currentSelection?.category?.id || null);
 
+    /* Store picker color in valid 6-digit hex */
     const [newCatName, setNewCatName] = useState("");
-    const [newCatColor, setNewCatColor] = useState("#57B7FF");
+    const [newCatColor, setNewCatColor] = useState(DEFAULT_PICKER_COLOR);
     const [newSubName, setNewSubName] = useState("");
 
-    // ---------------------------
-    // Load categories (fix async)
-    // ---------------------------
     useEffect(() => {
         async function load() {
             const data = await getCategoriesWithSubcategories();
@@ -32,9 +36,6 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
         setTimeout(() => setSlideIn(true), 15);
     }, []);
 
-    // ---------------------------
-    // Refresh categories (fix async)
-    // ---------------------------
     async function refresh() {
         const data = await getCategoriesWithSubcategories();
         setCategories(data);
@@ -46,9 +47,12 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
     }
 
     function selectCategory(cat) {
-        if (cat.subcategories.length > 0) {
-            setExpanded(prev => (prev === cat.id ? null : cat.id));
+        if (expanded !== cat.id) {
+            setExpanded(cat.id);
+        } else {
+            setExpanded(null);
         }
+
         setTempCategory(cat);
         setTempSubcategory(null);
     }
@@ -63,21 +67,17 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
         close();
     }
 
-    // ---------------------------
-    // Add Category (fix async)
-    // ---------------------------
     async function addCategory() {
         if (!newCatName.trim()) return;
 
-        await createCategory(newCatName.trim(), newCatColor);
+        // Save chosen color + opacity
+        await createCategory(newCatName.trim(), newCatColor + "B3");
 
         setNewCatName("");
+        setNewCatColor(DEFAULT_PICKER_COLOR);
         await refresh();
     }
 
-    // ---------------------------
-    // Add Subcategory (fix async)
-    // ---------------------------
     async function addSub(catId) {
         if (!newSubName.trim()) return;
 
@@ -89,12 +89,16 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
     return (
         <div
-            className={`fixed inset-0 z-[99999] bg-white transition-transform duration-300
-                ${slideIn ? "translate-x-0" : "translate-x-full"}`}
+            className={`fixed bottom-0 left-1/2 z-[9999] h-full w-full max-w-[430px] -translate-x-1/2 
+                px-2 pt-4 pb-6 shadow-[0_-5px_18px_rgba(0,0,0,0.15)] bg-white transition-transform duration-300
+                ${slideIn ? "translate-y-0" : "translate-y-full"}`}
         >
+
             {/* HEADER */}
             <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-[#E1F1F3]">
-                <button className="text-[13px] text-[#017484]" onClick={close}>←</button>
+                <button onClick={close} className="p-1">
+                    <img src={ArrowIcon} alt="back" className="w-5 h-5 opacity-70 rotate-180" />
+                </button>
 
                 <div className="text-center">
                     <div className="text-[13px] text-[#7BA7AC]">Category</div>
@@ -153,10 +157,10 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                                                 onClick={() => selectSub(cat, sub)}
                                                 className={`px-3 py-[4px] rounded-full text-[11px] transition-all duration-200 
                                                     ${
-                                                        isActive
-                                                            ? "bg-[#00C5C7] text-white shadow-[0_2px_6px_rgba(0,197,199,0.25)]"
-                                                            : "bg-[#E9FBFD] text-[#017484]"
-                                                    }`}
+                                                    isActive
+                                                        ? "bg-[#00C5C7] text-white shadow-[0_2px_6px_rgba(0,197,199,0.25)]"
+                                                        : "bg-[#E9FBFD] text-[#017484]"}`
+                                                }
                                             >
                                                 {sub.name}
                                             </button>
@@ -169,7 +173,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                                             placeholder="Add subcategory..."
                                             value={newSubName}
                                             onChange={e => setNewSubName(e.target.value)}
-                                            className="flex-1 border-b text-[12px] outline-none text-[#017484]"
+                                            className="flex-1 border-b border-[#02646E4D] text-teal-700 text-[12px] outline-nonesss"
                                         />
                                         <button
                                             onClick={() => addSub(cat.id)}
@@ -194,12 +198,14 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                             onChange={e => setNewCatColor(e.target.value)}
                             className="h-7 w-8 rounded-md"
                         />
+
                         <input
                             placeholder="Category name"
                             value={newCatName}
                             onChange={e => setNewCatName(e.target.value)}
-                            className="flex-1 border-b text-[13px] outline-none text-[#017484]"
+                            className="flex-1 border-b border-[#02646E4D] text-teal-700 text-[13px] outline-none"
                         />
+
                         <button
                             onClick={addCategory}
                             className="bg-[#00C5C7] text-xs px-3 py-2 rounded-full text-white"
@@ -211,20 +217,17 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
             </div>
 
             {/* CONFIRM BUTTON */}
-            <div className="p-5 bg-white">
+            <div className="p-5 fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px]">
                 <button
                     onClick={confirmSelection}
                     disabled={!tempCategory}
                     className={`w-full py-3 rounded-[16px] text-[14px] font-semibold transition-all
-                    ${
-                        tempCategory
-                            ? "bg-[#00C5C7] text-white shadow"
-                            : "bg-[#BFDADD] text-[#6C8C90]"
-                    }`}
+                        ${tempCategory ? "bg-[#00C5C7] text-white shadow" : "bg-[#00C5C7]/40 text-white"}`}
                 >
                     Confirm
                 </button>
             </div>
+
         </div>
     );
 }
