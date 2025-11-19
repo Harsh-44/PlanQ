@@ -31,15 +31,17 @@ export default function BottomNav() {
             className="
         fixed bottom-4 left-1/2 -translate-x-1/2
         px-6
-        w-[90%] max-w-[430px]
+        w-[90%] max-w-[400px]   <--- UPDATED LINE
         h-[70px]
         bg-[#B8E7F8]/50 backdrop-blur-md
         rounded-full
         flex justify-between items-center
         z-[200]
-      "
+    "
         >
-            {navItems.map((item) => (
+
+
+        {navItems.map((item) => (
                 <NavLink
                     key={item.path}
                     to={item.path}
