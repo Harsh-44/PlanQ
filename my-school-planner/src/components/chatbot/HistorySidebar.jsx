@@ -1,3 +1,4 @@
+// src/components/HistorySidebar.jsx
 export default function HistorySidebar({ isOpen, onClose }) {
   return (
     <div
@@ -6,7 +7,10 @@ export default function HistorySidebar({ isOpen, onClose }) {
       }`}
     >
       <div className="p-4 flex justify-end">
-        <button className="text-teal-700 text-2xl" onClick={onClose}>
+        <button
+          className="text-teal-700 text-2xl"
+          onClick={onClose}
+        >
           ✖
         </button>
       </div>
