@@ -26,7 +26,7 @@ function formatTime12h(t) {
  *  onSelect(item) → open details modal
  */
 export default function WeeklyView({ tasks, events, onSelect }) {
-    const [startDate, setStartDate] = useState(new Date());
+    const [startDate, setStartDate] = useState(new Date("2025-09-22"));
     const todayISO = new Date().toISOString().slice(0, 10);
 
     const containerRef = useRef(null);
