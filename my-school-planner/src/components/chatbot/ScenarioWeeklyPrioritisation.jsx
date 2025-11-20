@@ -359,18 +359,18 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
     const renderControls = () => {
         if (step === "awaitConfirmTasks") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap">
-                    <button
-                        onClick={handleTasksCorrect}
-                        className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold active:scale-95 transition-transform"
-                    >
-                        Tasks are correct
-                    </button>
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end flex-wrap">
                     <button
                         disabled
                         className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold"
                     >
                         Tasks are not correct
+                    </button>
+                    <button
+                        onClick={handleTasksCorrect}
+                        className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold active:scale-95 transition-transform"
+                    >
+                        Tasks are correct
                     </button>
                 </div>
             );
@@ -378,7 +378,7 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
 
         if (step === "awaitReprioritisationChoice") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end flex-wrap">
                     <button
                         disabled
                         className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold"
@@ -403,7 +403,7 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
 
         if (step === "awaitFinalChoice") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end flex-wrap">
                     <button
                         disabled
                         className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold"
@@ -434,7 +434,7 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
 
         if (step === "awaitEnd") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex justify-end">
                     <button
                         onClick={handleEndChat}
                         className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold active:scale-95 transition-transform"
@@ -448,8 +448,9 @@ export default function ScenarioWeeklyPrioritisation({ onEnd }) {
         return null;
     };
 
+
     return (
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full pb-[120px]">
             <ChatMessageList messages={messages} isTyping={isTyping} />
             {renderControls()}
         </div>

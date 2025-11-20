@@ -17,7 +17,7 @@ export default function Chatbot() {
     const isScenarioRunning = activeScenario !== null;
 
     return (
-        <div className="h-[85vh] flex flex-col bg-white relative overflow-hidden">
+        <div className="h-screen flex flex-col bg-white relative overflow-y-auto">
             {/* SIDEBAR */}
             <ChatbotSidebar
                 isOpen={sidebarOpen}
@@ -77,8 +77,9 @@ export default function Chatbot() {
                 )}
 
                 {activeScenario === "upload-course" && (
-                    <ScenarioUploadCourseHandouts />
+                    <ScenarioUploadCourseHandouts onEnd={() => setActiveScenario(null)} />
                 )}
+
 
                 {activeScenario === "prioritise-week" && (
                     <ScenarioWeeklyPrioritisation

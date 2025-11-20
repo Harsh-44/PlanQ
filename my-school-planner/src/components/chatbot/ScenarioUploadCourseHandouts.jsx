@@ -130,7 +130,7 @@ function TableBubble({ title, data }) {
 
 /* ---------------------- MAIN FLOW ---------------------- */
 
-export default function ScenarioUploadCourseHandouts() {
+export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
     const [messages, setMessages] = useState([]);
     const [step, setStep] = useState("initial");
@@ -399,12 +399,12 @@ export default function ScenarioUploadCourseHandouts() {
                 content: (
                     <div>
                         <p>You can view your updated calendar below:</p>
-                        <a
-                            href="/calendar"
-                            className="inline-flex mt-2 px-4 py-2 text-xs font-semibold rounded-full border border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors"
+                        <div
+                            className="inline-flex mt-2 px-4 py-2 text-xs font-semibold rounded-full border border-teal-700 text-teal-700 opacity-50 cursor-not-allowed"
                         >
                             Take me to my calendar
-                        </a>
+                        </div>
+
                     </div>
                 ),
             });
@@ -465,15 +465,15 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitFirstConfirm") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap justify-end">
+                    <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
+                        Flag incorrect dates
+                    </button>
                     <button
                         onClick={handleFirstAllCorrect}
                         className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                     >
                         All dates correct!
-                    </button>
-                    <button disabled className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold">
-                        Flag incorrect dates
                     </button>
                 </div>
             );
@@ -481,15 +481,15 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitContinueOrDoneAfterFirst") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap justify-end">
+                    <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
+                        I’m done uploading!
+                    </button>
                     <button
                         onClick={handleContinueAfterFirst}
                         className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                     >
                         Continue uploading
-                    </button>
-                    <button disabled className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold">
-                        I’m done uploading!
                     </button>
                 </div>
             );
@@ -521,8 +521,8 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitSecondConfirmInitial") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2">
-                    <button disabled className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                    <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
                         All dates correct!
                     </button>
                     <button
@@ -537,15 +537,15 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitSecondConfirmCorrected") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                    <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
+                        Flag incorrect dates
+                    </button>
                     <button
                         onClick={handleSecondAllCorrect}
                         className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                     >
                         All dates correct!
-                    </button>
-                    <button disabled className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold">
-                        Flag incorrect dates
                     </button>
                 </div>
             );
@@ -553,8 +553,8 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitContinueOrDoneSecond") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2">
-                    <button disabled className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                    <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
                         Continue uploading
                     </button>
                     <button
@@ -569,7 +569,7 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitOverallConfirm") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex justify-end">
                     <button
                         onClick={handleConfirmDeadlines}
                         className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
@@ -582,15 +582,28 @@ export default function ScenarioUploadCourseHandouts() {
 
         if (step === "awaitCalendarChoice") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                    <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
+                        No, send my calendar as a PDF
+                    </button>
                     <button
                         onClick={handleAddToCalendar}
                         className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                     >
                         Yes, add it to my calendar
                     </button>
-                    <button disabled className="px-4 py-2 rounded-full border border-gray-300 text-gray-400 text-xs font-semibold">
-                        No, send my calendar as a PDF
+                </div>
+            );
+        }
+
+        if (step === "finished") {
+            return (
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex justify-end">
+                    <button
+                        onClick={() => typeof onEnd === "function" && onEnd()}
+                        className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold active:scale-95 transition-transform"
+                    >
+                        End chat
                     </button>
                 </div>
             );
@@ -599,8 +612,10 @@ export default function ScenarioUploadCourseHandouts() {
         return null;
     };
 
+
+
     return (
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full pb-[120px]">
             <ChatMessageList messages={messages} isTyping={isTyping} />
             {renderControls()}
         </div>
