@@ -68,7 +68,8 @@ export function getWeekStart(date) {
 
 export default function CalendarPage() {
 
-    const today = new Date();
+    const today = new Date("2025-09-22");
+
 
     const [mode, setMode] = useState("monthly");
     const [currentMonth] = useState(today);
