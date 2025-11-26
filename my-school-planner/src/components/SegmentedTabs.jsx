@@ -76,7 +76,7 @@ export default function SegmentedTabs({
                             key={tab.id}
                             type="button"
                             onClick={() => switchTab(tab.id)}
-                            className={`flex-1 z-10 py-2 text-sm font-medium transition-colors duration-200 ${
+                            className={`flex-1 z-1 py-2 text-sm font-medium transition-colors duration-200 ${
                                 isActive ? "text-white" : "text-[#017484]"
                             }`}
                         >

@@ -43,6 +43,8 @@ body {
   }
 }
 
+
+
 .animate-slide-left {
   animation: date-slide-left 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
