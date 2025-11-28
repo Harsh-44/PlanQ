@@ -43,6 +43,34 @@ body {
   }
 }
 
+.chipOption {
+  width: 100%;
+  text-align: left;
+  padding: 14px 18px;
+  font-size: 15px;
+  border-radius: 14px;
+  background: #E9F9FA;
+  color: #02646E;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chipOption:hover {
+  background: #D4F1F2;
+}
+
+.chipOption:active {
+  transform: scale(0.98);
+  background: #C7EBEC;
+}
+
+.chipOption.selected {
+  background: #00C5C7;
+  color: white;
+  border-color: #009DA0;
+}
+
+
 
 
 .animate-slide-left {

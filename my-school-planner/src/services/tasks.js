@@ -11,59 +11,61 @@ const DEFAULT_COLOR = "#02646EB3";
  *   date: "2025-11-20",
  *   time: "18:00",
  *   category_id: "uuid-here",
- *   notes: "Chapter 3 + Tutorial Q5"
+ *   notes: "Chapter 3 + Tutorial Q5",
+ *   subtasks: [{ title: "Review", done: false }]
  * }
  *
- * Usage example:
- * await createTask({
- *   title: "Submit CS Assignment",
- *   date: "2025-11-22",
- *   time: "23:59",
- *   category_id: selectedCategoryId,
- *   notes: "Remember to push to GitHub"
- * });
- *
- * NOTE: We NO LONGER store `color_code` inside the tasks table.
- * Color is retrieved from the *categories* table.
+ * NOTE: Subtasks are stored in a separate table: `task_subtasks`
  *
  * @param {Object} payload - Task fields to insert.
  * @throws Will throw an error if Supabase insert fails.
  */
 export async function createTask(payload) {
 
-  const { error } = await supabase
-      .from("tasks")
-      .insert(payload)
+  const { subtasks = [], ...taskData } = payload
 
-  if (error) throw error
+  // 1️⃣ Insert parent task
+  const { data: createdTask, error: taskError } = await supabase
+      .from("tasks")
+      .insert(taskData)
+      .select("*")
+      .single()
+
+  if (taskError) throw taskError
+
+  // 2️⃣ Insert subtasks if any
+  if (subtasks.length > 0) {
+    const subtaskRows = subtasks.map(s => ({
+      task_id: createdTask.id,
+      title: s.title,
+      done: s.done ?? false
+    }))
+
+    const { error: subError } = await supabase
+        .from("task_subtasks")
+        .insert(subtaskRows)
+
+    if (subError) throw subError
+  }
+
+  return createdTask
 }
 
 /**
- * Fetch all tasks with their joined category information.
+ * Fetch all tasks with category, subcategory & subtasks.
  *
- * Returns an example:
+ * Example return:
  * [
  *   {
  *     id: "...",
  *     title: "Chemistry Homework",
- *     date: "2025-11-18",
- *     time: "20:00",
- *     category_id: "...",
- *     categories: {
- *       name: "Science",
- *       color_code: "#34C759"
- *     },
- *     subcategories: {
- *       name: "Lecture"
- *     }
+ *     subtasks: [
+ *        { id:"...", title:"Review notes", done:false }
+ *     ]
  *   }
  * ]
  *
- * Usage example:
- * const tasks = await getTasks();
- * console.log(tasks);
- *
- * @returns {Promise<Array>} List of tasks with their category metadata.
+ * @returns {Promise<Array>} Full enriched tasks list.
  * @throws Will throw an error if Supabase select fails.
  */
 export async function getTasks() {
@@ -72,7 +74,8 @@ export async function getTasks() {
       .select(`
       *,
       categories(name, color_code),
-      subcategories(name)
+      subcategories(name),
+      task_subtasks(id, title, done)
     `)
       .order("date")
       .order("time")
@@ -81,22 +84,16 @@ export async function getTasks() {
 
   return data.map(t => ({
     ...t,
-    color: t.categories?.color_code || DEFAULT_COLOR
+    color: t.categories?.color_code || DEFAULT_COLOR,
+    subtasks: t.task_subtasks ?? []
   }))
 }
 
 /**
  * Update a task by its ID.
  *
- * Usage example:
- * await updateTask("task-uuid", {
- *   title: "Updated Task Title",
- *   time: "19:00"
- * });
- *
- * @param {string} id - UUID of the task.
+ * @param {string} id - Task UUID.
  * @param {Object} payload - Fields to update.
- * @throws Will throw an error if Supabase update fails.
  */
 export async function updateTask(id, payload) {
   const { error } = await supabase
@@ -108,17 +105,39 @@ export async function updateTask(id, payload) {
 }
 
 /**
- * Delete a task from the database.
+ * Delete a task (subtasks are deleted automatically via foreign key cascade).
  *
- * Usage example:
- * await deleteTask("task-uuid");
- *
- * @param {string} id - UUID of the task to delete.
- * @throws Will throw an error if Supabase delete fails.
+ * @param {string} id - UUID.
  */
 export async function deleteTask(id) {
   const { error } = await supabase
       .from("tasks")
+      .delete()
+      .eq("id", id)
+
+  if (error) throw error
+}
+
+/* ---------- 🔧 NEW SUBTASK HELPERS ---------- */
+
+/**
+ * Toggle a subtask checked/unchecked.
+ */
+export async function toggleSubtask(id, done) {
+  const { error } = await supabase
+      .from("task_subtasks")
+      .update({ done })
+      .eq("id", id)
+
+  if (error) throw error
+}
+
+/**
+ * Delete a single subtask.
+ */
+export async function deleteSubtask(id) {
+  const { error } = await supabase
+      .from("task_subtasks")
       .delete()
       .eq("id", id)
 

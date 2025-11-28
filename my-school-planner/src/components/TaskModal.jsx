@@ -23,6 +23,16 @@ const formatDatePretty = (iso) => {
 const getStartTime = () => `${pad2((new Date().getHours() + 1) % 24)}:00`;
 const getEndTime = () => `${pad2((new Date().getHours() + 2) % 24)}:00`;
 
+// Fallback UUID generator (works everywhere)
+const generateUUID = () =>
+    (window.crypto && window.crypto.randomUUID)
+        ? window.crypto.randomUUID()
+        : 'xxxx-4xxx-yxxx'.replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0;
+            return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+
+
 /* ---------------- COMPONENT ---------------- */
 export default function TaskModal({ onClose, refresh, showToast }) {
 
@@ -50,29 +60,42 @@ export default function TaskModal({ onClose, refresh, showToast }) {
     const [reminder, setReminder] = useState("0");
     const [repeat, setRepeat] = useState("none");
     const [location, setLocation] = useState("");
+    const [showTimePicker, setShowTimePicker] = useState(false);
 
+    /* ---------- SUBTASK UI STATE ---------- */
     const [subtasks, setSubtasks] = useState([]);
     const [subInput, setSubInput] = useState("");
     const [addingSubtask, setAddingSubtask] = useState(false);
 
     const addSubtask = () => {
         if (!subInput.trim()) return;
-        setSubtasks((prev) => [...prev, { id: crypto.randomUUID(), title: subInput, done: false }]);
+
+        setSubtasks(prev => [
+            ...prev,
+            {
+                id: generateUUID(),
+                title: subInput.trim(),
+                done: false
+            }
+        ]);
+
         setSubInput("");
         setAddingSubtask(false);
     };
 
-    const toggleSubtask = (id) =>
-        setSubtasks((prev) => prev.map((s) => (s.id === id ? { ...s, done: !s.done } : s)));
 
-    const removeSubtask = (id) =>
-        setSubtasks((prev) => prev.filter((s) => s.id !== id));
+    const toggleSubtaskUI = (id) =>
+        setSubtasks(prev => prev.map(s => s.id === id ? { ...s, done: !s.done } : s));
+
+    const removeSubtaskUI = (id) =>
+        setSubtasks(prev => prev.filter(s => s.id !== id));
 
     const closeModal = () => {
         setOpen(false);
         setTimeout(onClose, 260);
     };
 
+    /* ---------- FINAL SUBMIT ---------- */
     const submit = async (e) => {
         e.preventDefault();
         if (!title.trim()) return;
@@ -82,17 +105,23 @@ export default function TaskModal({ onClose, refresh, showToast }) {
         const shared = {
             title,
             notes,
-            subtasks,
+            location,
             category_id: selectedCategory?.id || null,
             subcategory_id: selectedSubcategory?.id || null,
             reminder_value: reminder !== "0" ? Number(reminder) : null,
             reminder_unit: reminder !== "0" ? "minutes" : null,
-            repeat,
-            location,
         };
 
+
         if (mode === "task") {
-            await createTask({ ...shared, date: startDate, time: startTime });
+            await createTask({
+                ...shared,
+                subtasks, // <-- now only tasks get subtasks
+                date: startDate,
+                time: startTime,
+                repeat_type: repeat !== "none" ? repeat : null,
+                repeat_every: repeat !== "none" ? 1 : null,
+            });
         } else {
             await createEvent({
                 ...shared,
@@ -100,8 +129,11 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                 end_date: endDate,
                 start_time: allDay ? null : startTime,
                 end_time: allDay ? null : endTime,
+                repeat_type: repeat !== "none" ? repeat : null,
+                repeat_every: repeat !== "none" ? 1 : null,
             });
         }
+
 
         refresh();
         showToast("Successfully created!");
@@ -111,6 +143,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
             closeModal();
         }, 500);
     };
+
 
     return (
         <Drawer.Root
@@ -212,14 +245,15 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                                                 <input
                                                     type="checkbox"
                                                     checked={s.done}
-                                                    onChange={() => toggleSubtask(s.id)}
+                                                    onChange={() => toggleSubtaskUI(s.id)}
                                                     className="accent-[#00C5C7] h-[16px] w-[16px]"
                                                 />
+
                                                 <span className={s.done ? "line-through opacity-50" : ""}>{s.title}</span>
                                             </div>
                                             <button
                                                 type="button"
-                                                onClick={() => removeSubtask(s.id)}
+                                                onClick={() => removeSubtaskUI(s.id)}
                                                 className="text-[#7BA7AC] text-[12px]"
                                             >
                                                 ✕
@@ -273,15 +307,16 @@ export default function TaskModal({ onClose, refresh, showToast }) {
             {/* MINI DRAWER: DATE */}
             {openMini === "date" && (
                 <MiniDrawer onClose={() => setOpenMini(null)}>
-                    <div className="pb-[4vh] px-5 space-y-8">
+                    <div className="pb-[5vh] px-5 space-y-8">
 
                         <h3 className="text-[#02646E] font-semibold text-[17px] pt-3">Schedule</h3>
 
+                        {/* ------- ALL DAY TOGGLE ------- */}
                         <div className="flex justify-between items-center">
-                            <span className="flex items-center gap-3 text-[15px] text-[#02646E] font-medium">
-                                <img src={ClockIcon} className="w-[20px]" />
-                                All-day
-                            </span>
+                <span className="flex items-center gap-3 text-[15px] text-[#02646E] font-medium">
+                    <img src={ClockIcon} className="w-[20px]" />
+                    All-day
+                </span>
 
                             <button
                                 type="button"
@@ -298,42 +333,99 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                             </button>
                         </div>
 
+                        {/* -------- SINGLE BLOCK PICKER -------- */}
                         <div className="border border-[#A1DADD] rounded-xl px-5 py-4">
-                            <div className="flex justify-between text-[#02646E] font-medium text-[15px]">
-                                <span>{formatDatePretty(startDate)}</span>
-                                <span>{formatDatePretty(startDate)}</span>
+
+                            <div className="grid grid-cols-3 items-center">
+
+                                {/* ------- START DATE + TIME ------- */}
+                                <div className="flex flex-col gap-1 cursor-pointer"
+                                     onClick={() => document.getElementById("date-start-hidden").showPicker?.()}
+                                >
+                        <span className="text-[#02646E] font-medium text-[15px]">
+                            {formatDatePretty(startDate)}
+                        </span>
+
+                                    {!allDay && (
+                                        <div
+                                            className="flex items-center gap-2"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                document.getElementById("time-start-hidden").showPicker?.();
+                                            }}
+                                        >
+                                            <span className="text-[20px] font-semibold">{startTime}</span>
+                                            🕒
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* ------- CENTER ARROW (Vertically Centered) ------- */}
+                                <div className="flex justify-center items-center">
+                                    <span className="text-[22px] font-semibold text-[#02646E]">→</span>
+                                </div>
+
+                                {/* ------- END DATE + TIME ------- */}
+                                <div className="flex flex-col gap-1 cursor-pointer items-end"
+                                     onClick={() => document.getElementById("date-end-hidden").showPicker?.()}
+                                >
+                        <span className="text-[#02646E] font-medium text-[15px]">
+                            {formatDatePretty(endDate)}
+                        </span>
+
+                                    {!allDay && (
+                                        <div
+                                            className="flex items-center gap-2"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                document.getElementById("time-end-hidden").showPicker?.();
+                                            }}
+                                        >
+                                            🕒
+                                            <span className="text-[20px] font-semibold">{endTime}</span>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
 
-                            {!allDay && (
-                                <div className="flex justify-between items-center mt-2 text-[#02646E]">
-                                    <div className="text-[18px] font-semibold">{startTime}</div>
-                                    <div className="text-[18px]">→</div>
-                                    <div className="text-[18px] font-semibold">{endTime}</div>
-                                </div>
-                            )}
+                            {/* Hidden Native Inputs */}
+                            <input
+                                id="date-start-hidden"
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="absolute opacity-0 pointer-events-none w-0 h-0"
+                            />
 
-                            {allDay && (
-                                <p className="text-[#02646E] mt-2 text-[15px] font-medium">All-day</p>
+                            <input
+                                id="date-end-hidden"
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                className="absolute opacity-0 pointer-events-none w-0 h-0"
+                            />
+
+                            {!allDay && (
+                                <>
+                                    <input
+                                        id="time-start-hidden"
+                                        type="time"
+                                        value={startTime}
+                                        onChange={(e) => setStartTime(e.target.value)}
+                                        className="absolute opacity-0 pointer-events-none w-0 h-0"
+                                    />
+                                    <input
+                                        id="time-end-hidden"
+                                        type="time"
+                                        value={endTime}
+                                        onChange={(e) => setEndTime(e.target.value)}
+                                        className="absolute opacity-0 pointer-events-none w-0 h-0"
+                                    />
+                                </>
                             )}
                         </div>
 
-                        {!allDay && (
-                            <div className="flex gap-4">
-                                <input
-                                    type="time"
-                                    value={startTime}
-                                    onChange={(e) => setStartTime(e.target.value)}
-                                    className="flex-1 px-3 py-3 rounded-xl border border-[#A1DADD] text-[#02646E] outline-none"
-                                />
-                                <input
-                                    type="time"
-                                    value={endTime}
-                                    onChange={(e) => setEndTime(e.target.value)}
-                                    className="flex-1 px-3 py-3 rounded-xl border border-[#A1DADD] text-[#02646E] outline-none"
-                                />
-                            </div>
-                        )}
-
+                        {/* ------- REPEAT ------- */}
                         <div className="flex items-center gap-3">
                             <img src={RepeatIcon} className="w-[20px]" />
                             <select
@@ -347,6 +439,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                             </select>
                         </div>
 
+                        {/* ------- LOCATION ------- */}
                         <div className="flex items-center gap-3">
                             <img src={LocationIcon} className="w-[20px]" />
                             <input
@@ -360,23 +453,41 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                 </MiniDrawer>
             )}
 
+
             {/* MINI DRAWER: REMINDER */}
             {openMini === "reminder" && (
                 <MiniDrawer onClose={() => setOpenMini(null)}>
                     <div className="p-5 space-y-3">
-                        <h3 className="text-[#02646E] font-semibold text-[17px] mb-1">
-                            Reminder
-                        </h3>
-                        <button className="chipOption" onClick={() => setReminder("10")}>
-                            10 min before
-                        </button>
-                        <button className="chipOption" onClick={() => setReminder("30")}>
-                            30 min before
-                        </button>
-                        <button className="chipOption" onClick={() => setReminder("60")}>
-                            1 hr before
-                        </button>
+                        <h3 className="text-[#02646E] font-semibold text-[17px] mb-4">Reminder</h3>
+
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                className={`chipOption ${reminder === "10" ? "selected" : ""}`}
+                                onClick={() => setReminder("10")}
+                            >
+                                10 min before
+                            </button>
+
+                            <button
+                                type="button"
+                                className={`chipOption ${reminder === "30" ? "selected" : ""}`}
+                                onClick={() => setReminder("30")}
+                            >
+                                30 min before
+                            </button>
+
+                            <button
+                                type="button"
+                                className={`chipOption ${reminder === "60" ? "selected" : ""}`}
+                                onClick={() => setReminder("60")}
+                            >
+                                1 hr before
+                            </button>
+
+                        </div>
                     </div>
+
                 </MiniDrawer>
             )}
 
