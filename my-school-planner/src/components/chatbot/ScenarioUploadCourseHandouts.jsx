@@ -2,22 +2,133 @@
 import React, { useEffect, useState, useRef } from "react";
 import ChatMessageList from "./ChatMessageList.jsx";
 
-
 let messageIdCounter = 1;
 
-function createTextMessage(role, text) {
-    return {
-        id: messageIdCounter++,
-        role,
-        content: text.split("\n").map((line, i) => (
-            <p key={i} className={i > 0 ? "mt-1" : ""}>
-                {line}
-            </p>
-        )),
-    };
+/* ============================================================================
+   GPT-STYLE CHARACTER STREAMING FOR BOT TEXT (IDENTICAL TO WEEKLY)
+============================================================================ */
+
+async function streamTextMessage(role, fullText, addMessage, setIsTyping, setMessages) {
+    setIsTyping(true);
+
+    const id = messageIdCounter++;
+    addMessage({ id, role, content: "" });
+
+    let displayed = "";
+
+    const baseDelay = 18;
+    const punctuationDelay = 160;
+    const sentenceDelay = 260;
+    const commaDelay = 120;
+    const longWordExtraDelay = 40;
+
+    for (let i = 0; i < fullText.length; i++) {
+        const char = fullText[i];
+        displayed += char;
+
+        setMessages(prev =>
+            prev.map(msg =>
+                msg.id === id ? { ...msg, content: displayed } : msg
+            )
+        );
+
+        let delay = baseDelay + Math.random() * 25;
+
+        if (i > 0 && /[a-zA-Z]{7,}/.test(fullText.slice(Math.max(0, i - 7), i))) {
+            delay += longWordExtraDelay;
+        }
+        if (char === ",") delay += commaDelay;
+        if (";:".includes(char)) delay += punctuationDelay * 0.6;
+        if (".!?".includes(char)) delay += sentenceDelay;
+
+        await new Promise(res => setTimeout(res, delay));
+    }
+
+    setIsTyping(false);
 }
 
-/* ---------------------- WEEKLY JSON ---------------------- */
+/* ============================================================================
+   STREAM CAPTION INTO AN EXISTING BUBBLE (IDENTICAL TO WEEKLY)
+============================================================================ */
+
+async function streamCaptionIntoMessage(id, text, setMessages) {
+    let displayed = "";
+
+    for (let i = 0; i < text.length; i++) {
+        displayed += text[i];
+
+        setMessages(prev =>
+            prev.map(msg =>
+                msg.id === id
+                    ? {
+                        ...msg,
+                        content: (
+                            <p className="text-[13px] text-gray-700 mb-2">
+                                {displayed}
+                            </p>
+                        ),
+                    }
+                    : msg
+            )
+        );
+
+        await new Promise(res => setTimeout(res, 18 + Math.random() * 25));
+    }
+}
+
+/* ============================================================================
+   APPEND CARD BELOW CAPTION
+============================================================================ */
+
+function appendCardToMessage(id, card, setMessages) {
+    setMessages(prev =>
+        prev.map(msg =>
+            msg.id === id
+                ? {
+                    ...msg,
+                    content: (
+                        <div>
+                            {msg.content}
+                            {card}
+                        </div>
+                    ),
+                }
+                : msg
+        )
+    );
+}
+
+/* ============================================================================
+   BLUR-REVEAL CARD (IDENTICAL TO WEEKLY)
+============================================================================ */
+
+function BlurRevealCard({ children, className = "" }) {
+    return (
+        <div
+            className={className}
+            style={{
+                filter: "blur(6px)",
+                opacity: 0.8,
+                animation: "unblurReveal 1s ease-out forwards",
+            }}
+        >
+            {children}
+
+            <style>
+                {`
+                @keyframes unblurReveal {
+                    0% { filter: blur(6px); opacity: 0.6; }
+                    100% { filter: blur(0); opacity: 1; }
+                }
+                `}
+            </style>
+        </div>
+    );
+}
+
+/* ============================================================================
+   WEEK TABLE + COURSE TABLE LOGIC
+============================================================================ */
 
 const WEEKLY_SCHEDULE = [
     { "week": "Week 1","start_date":"2025-09-15","end_date":"2025-09-21","week_duration":"Sep 15 – Sep 21" },
@@ -36,19 +147,15 @@ const WEEKLY_SCHEDULE = [
     { "week": "Week 14","start_date":"2025-12-15","end_date":"2025-12-21","week_duration":"Dec 15 – Dec 21" }
 ];
 
-/* ---------------------- COURSE JSON ---------------------- */
-
 const COURSE_1 = [
-    { "week": "Week 3", "week_duration": "Sep 29 – Oct 05", "module": "50.040 NLP", "deliverable": "Assignment 1 Due", "due_date": "2025-09-29", "time_due": "11:59 PM", "weight": "10%", "type": "Individual", "notes": "Word Vectors 2, RNN 1" },
-    { "week": "Week 4", "week_duration": "Oct 06 – Oct 12", "module": "50.040 NLP", "deliverable": "Quiz 1", "due_date": "2025-10-06", "time_due": "", "weight": "15%", "type": "Individual", "notes": "Closed book, 1 A4 cheat sheet" },
-    { "week": "Week 6", "week_duration": "Oct 20 – Oct 26", "module": "50.040 NLP", "deliverable": "Assignment 2 Due", "due_date": "2025-10-20", "time_due": "11:59 PM", "weight": "10%", "type": "Individual", "notes": "Seq2Seq + Attention" },
-    { "week": "Week 9", "week_duration": "Nov 10 – Nov 16", "module": "50.040 NLP", "deliverable": "Project Proposal Presentation", "due_date": "2025-11-10", "time_due": "", "weight": "", "type": "Group", "notes": "Proposal presentations in class" },
+    { "week": "Week 3","week_duration":"Sep 29 – Oct 05","module":"50.040 NLP","deliverable":"Assignment 1 Due","due_date":"2025-09-29","time_due":"11:59 PM","weight":"10%","type":"Individual","notes":"Word Vectors 2, RNN 1" },
+    { "week": "Week 4","week_duration":"Oct 06 – Oct 12","module":"50.040 NLP","deliverable":"Quiz 1","due_date":"2025-10-06","time_due":"","weight":"15%","type":"Individual","notes":"Closed book, 1 A4 cheat sheet" },
+    { "week": "Week 6","week_duration":"Oct 20 – Oct 26","module":"50.040 NLP","deliverable":"Assignment 2 Due","due_date":"2025-10-20","time_due":"11:59 PM","weight":"10%","type":"Individual","notes":"Seq2Seq + Attention" },
+    { "week": "Week 9","week_duration":"Nov 10 – Nov 16","module":"50.040 NLP","deliverable":"Project Proposal Presentation","due_date":"2025-11-10","time_due":"","weight":"","type":"Group","notes":"Proposal presentations in class" },
     { "week": "Week 10","week_duration":"Nov 17 – Nov 23","module":"50.040 NLP","deliverable":"Quiz 2","due_date":"2025-11-17","time_due":"","weight":"15%","type":"Individual","notes":"Closed book, 1 A4 cheat sheet" },
     { "week": "Week 11","week_duration":"Nov 24 – Nov 30","module":"50.040 NLP","deliverable":"Assignment 3 Due","due_date":"2025-11-24","time_due":"11:59 PM","weight":"10%","type":"Individual","notes":"LLM fine-tuning, efficiency" },
     { "week": "Week 13","week_duration":"Dec 08 – Dec 14","module":"50.040 NLP","deliverable":"Final Project Deliverable & Presentation","due_date":"2025-12-08","time_due":"","weight":"30%","type":"Group","notes":"Final project presentations" }
 ];
-
-/* ---------------------- COURSE 2 WRONG + CORRECT ---------------------- */
 
 const COURSE_2_WRONG = [
     { "week": "Week 1","week_duration":"Sep 15 – Sep 21","module":"50.006 UI","deliverable":"Google Account Submission","due_date":"2025-09-21","time_due":"11:59 PM","weight":"","type":"Group","notes":"For 1D project admin" },
@@ -62,7 +169,6 @@ const COURSE_2_WRONG = [
 
 const COURSE_2 = [
     { "week": "Week 1","week_duration":"Sep 15 – Sep 21","module":"50.006 UI","deliverable":"Google Account Submission","due_date":"2025-09-21","time_due":"11:59 PM","weight":"","type":"Group","notes":"For 1D project admin" },
-    // ✔ Correct version
     { "week": "Week 1","week_duration":"Sep 15 – Sep 21","module":"50.006 UI","deliverable":"1D Project Proposal","due_date":"2025-09-21","time_due":"11:59 PM","weight":"","type":"Group","notes":"Team-based" },
     { "week": "Week 5","week_duration":"Oct 13 – Oct 19","module":"50.006 UI","deliverable":"Iteration 1: Low-Fidelity Prototype","due_date":"2025-10-16","time_due":"11:30 AM","weight":"15%","type":"Group","notes":"Presentation + Report" },
     { "week": "Week 7","week_duration":"Oct 27 – Nov 02","module":"50.006 UI","deliverable":"Mini Project","due_date":"2025-11-02","time_due":"11:59 PM","weight":"10%","type":"Individual","notes":"LLM-focused mini project" },
@@ -73,123 +179,156 @@ const COURSE_2 = [
 
 const OVERALL = [...COURSE_2, ...COURSE_1];
 
-/* ---------------------- FORMATTERS ---------------------- */
-
 function formatTableFromJSON(data) {
     const cols = ["week", "week_duration", "module", "deliverable", "due_date", "time_due", "weight", "type", "notes"];
-
-    const colWidths = cols.map(col =>
-        Math.max(col.length, ...data.map(row => (row[col] || "").length))
-    );
+    const colWidths = cols.map(col => Math.max(col.length, ...data.map(row => (row[col] || "").length)));
 
     const header = cols.map((c, i) => c.padEnd(colWidths[i])).join("   |   ");
     const divider = colWidths.map(w => "-".repeat(w)).join("---|---");
 
-    const makeRow = (rowObj) =>
-        cols.map((col, i) => (rowObj[col] || "").padEnd(colWidths[i])).join("   |   ");
-
-    return [header, divider, ...data.map(makeRow)].join("\n");
+    return [
+        header,
+        divider,
+        ...data.map(row =>
+            cols.map((col, i) => (row[col] || "").padEnd(colWidths[i])).join("   |   ")
+        ),
+    ].join("\n");
 }
 
 function formatWeeklyJSON(data) {
     const cols = ["week", "start_date", "end_date", "week_duration"];
-
-    const colWidths = cols.map(col =>
-        Math.max(col.length, ...data.map(row => (row[col] || "").length))
-    );
+    const colWidths = cols.map(col => Math.max(col.length, ...data.map(row => (row[col] || "").length)));
 
     const header = cols.map((c, i) => c.padEnd(colWidths[i])).join("   |   ");
     const divider = colWidths.map(w => "-".repeat(w)).join("---|---");
 
-    const makeRow = (rowObj) =>
-        cols.map((col, i) => (rowObj[col] || "").padEnd(colWidths[i])).join("   |   ");
-
-    return [header, divider, ...data.map(makeRow)].join("\n");
+    return [
+        header,
+        divider,
+        ...data.map(row =>
+            cols.map((col, i) => (row[col] || "").padEnd(colWidths[i])).join("   |   ")
+        ),
+    ].join("\n");
 }
 
-/* ---------------------- TABLE UI ---------------------- */
+/* ============================================================================
+   TABLE CARDS (BLUR + REVEAL)
+============================================================================ */
 
-function StaticWeekTableBubble() {
+function StaticWeekTableCard() {
     return (
-        <div className="mt-2 text-xs whitespace-pre font-mono text-gray-700 bg-white border rounded-xl p-3 overflow-x-auto">
+        <BlurRevealCard className="mt-2 text-xs whitespace-pre font-mono text-gray-700 bg-white border rounded-xl p-3 overflow-x-auto">
             {formatWeeklyJSON(WEEKLY_SCHEDULE)}
-        </div>
+        </BlurRevealCard>
     );
 }
 
-function TableBubble({ title, data }) {
+function TableCard({ title, data }) {
     return (
-        <div className="mt-3">
-            <p className="text-xs font-semibold text-teal-700 mb-2">{title}</p>
-            <div className="text-xs whitespace-pre font-mono text-gray-700 bg-white border rounded-xl p-3 overflow-x-auto">
-                {formatTableFromJSON(data)}
-            </div>
-        </div>
+        <BlurRevealCard className="mt-3 text-xs whitespace-pre font-mono text-gray-700 bg-white border rounded-xl p-3 overflow-x-auto">
+            <p className="text-[11px] font-semibold text-teal-700 mb-2">{title}</p>
+            {formatTableFromJSON(data)}
+        </BlurRevealCard>
     );
 }
 
-/* ---------------------- MAIN FLOW ---------------------- */
+/* ============================================================================
+   MAIN SCENARIO LOGIC (IDENTICAL UX TO WEEKLY PRIORITISATION)
+============================================================================ */
 
 export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
     const [messages, setMessages] = useState([]);
     const [step, setStep] = useState("initial");
-    const hasStarted = useRef(false);
     const [isTyping, setIsTyping] = useState(false);
+    const [hideControls, setHideControls] = useState(false);
+    const hasStarted = useRef(false);
 
-    const addMessage = (msg) => setMessages((prev) => [...prev, msg]);
-    const addText = (role, text) => addMessage(createTextMessage(role, text));
+    const addMessage = (msg) => setMessages(prev => [...prev, msg]);
+    const addText = (role, text) =>
+        addMessage({
+            id: messageIdCounter++,
+            role,
+            content: text
+        });
+
+    /* ------------------------------------------------------------------------
+       START FLOW
+    ------------------------------------------------------------------------ */
 
     useEffect(() => {
         if (hasStarted.current) return;
         hasStarted.current = true;
 
+        // user message stays immediate
         addText("user", "Hi! I’d like to plan my term.");
 
-        setTimeout(() => addText("bot", "Great! Before we begin, could you share the start and end dates of your term?"), 500);
-        setTimeout(() => {
-            addText("bot", "This helps me generate your weekly breakdown.");
+        (async () => {
+            // short pause before bot responds
+            await new Promise(res => setTimeout(res, 500));
+
+            // FIRST BOT MESSAGE — streamed fully
+            await streamTextMessage(
+                "bot",
+                "Great! Before we begin, could you share the start and end dates of your term?",
+                addMessage,
+                setIsTyping,
+                setMessages
+            );
+
+            // small natural pause
+            await new Promise(res => setTimeout(res, 350));
+
+            // SECOND BOT MESSAGE — waits until the first finishes
+            await streamTextMessage(
+                "bot",
+                "This helps me generate your weekly breakdown.",
+                addMessage,
+                setIsTyping,
+                setMessages
+            );
+
             setStep("awaitTermDates");
-        }, 900);
+        })();
     }, []);
 
-    const handleSendTermDates = () => {
+
+
+    /* ------------------------------------------------------------------------
+       HANDLERS
+    ------------------------------------------------------------------------ */
+
+    const handleSendTermDates = async () => {
         if (step !== "awaitTermDates") return;
 
-        // User message
-        addText("user", "Start date: 15 Sep 2025\nEnd date: 19 Dec 2025");
+        setHideControls(true);
 
-        // Show typing indicator while generating response
+        addText("user", "Start date: 15 Sep 2025\nEnd date: 19 Dec 2025");
         setIsTyping(true);
 
-        // First bot message
-        setTimeout(() => {
-            addText("bot", "Thanks! Here’s your weekly breakdown for the term.");
-        }, 600);
+        await streamTextMessage(
+            "bot",
+            "Thanks! Here’s your weekly breakdown for the term.",
+            addMessage,
+            setIsTyping,
+            setMessages
+        );
 
-        // Insert table + stop typing
-        setTimeout(() => {
-            addMessage({
-                id: messageIdCounter++,
-                role: "bot",
-                content: <StaticWeekTableBubble />,
-            });
+        const msgId = messageIdCounter++;
+        addMessage({ id: msgId, role: "bot", content: "" });
 
-            setIsTyping(false); // typing animation ends
-        }, 1600);
+        await streamCaptionIntoMessage(msgId, "Weekly breakdown generated:", setMessages);
+        appendCardToMessage(msgId, <StaticWeekTableCard />, setMessages);
 
-        // Follow-up message after the animation and table have appeared
-        setTimeout(() => {
-            addText("bot", "Whenever you're ready, please upload your first course handout.");
-            setStep("awaitFirstFile");
-        }, 2000);
+        setStep("awaitFirstFile");
+        setHideControls(false);
     };
 
-
-    const handleSendFirstFile = () => {
+    const handleSendFirstFile = async () => {
         if (step !== "awaitFirstFile") return;
 
-        // Show user file message
+        setHideControls(true);
+
         addMessage({
             id: messageIdCounter++,
             role: "user",
@@ -203,60 +342,57 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
             ),
         });
 
-        // Bot is working
-        setIsTyping(true);
+        await streamTextMessage(
+            "bot",
+            "Got it! Extracting your deadlines…",
+            addMessage,
+            setIsTyping,
+            setMessages
+        );
 
-        // Bot acknowledges file and begins extraction
-        setTimeout(() => {
-            addText("bot", "Got it! Extracting your deadlines…");
-        }, 600);
+        const msgId = messageIdCounter++;
+        addMessage({ id: msgId, role: "bot", content: "" });
 
-        // Show table AFTER "processing"
-        setTimeout(() => {
-            addText("bot", "Done! Here are the extracted deadlines for this module.");
-            addMessage({
-                id: messageIdCounter++,
-                role: "bot",
-                content: <TableBubble title="Module 1 Deadlines" data={COURSE_1} />,
-            });
+        await streamCaptionIntoMessage(msgId, "Extracted deadlines detected.", setMessages);
 
-            setIsTyping(false); // stop dots after table appears
-        }, 1800);
+        appendCardToMessage(msgId,
+            <TableCard title="Module 1 Deadlines" data={COURSE_1} />,
+            setMessages
+        );
 
-        // Ask next question AFTER animation ends
-        setTimeout(() => {
-            addText("bot", "Do the dates look correct?");
-            setStep("awaitFirstConfirm");
-        }, 2200);
+        setStep("awaitFirstConfirm");
+        setHideControls(false);
     };
 
-
-    const handleFirstAllCorrect = () => {
+    const handleFirstAllCorrect = async () => {
         if (step !== "awaitFirstConfirm") return;
 
+        setHideControls(true);
         addText("user", "All dates correct!");
 
-        // Quick reply (no typing needed)
-        setTimeout(() => {
-            addText("bot", "Great! I’ve saved these deadlines.");
-        }, 500);
+        await streamTextMessage(
+            "bot",
+            "Great! I've saved these deadlines. Would you like to upload another course handout or finish?",
+            addMessage,
+            setIsTyping,
+            setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Would you like to upload another course handout or finish?");
-            setStep("awaitContinueOrDoneAfterFirst");
-        }, 1200);
+        setStep("awaitContinueOrDoneAfterFirst");
+        setHideControls(false);
     };
-
-
 
     const handleContinueAfterFirst = () => {
         if (step !== "awaitContinueOrDoneAfterFirst") return;
+
         addText("user", "I’d like to continue uploading course handouts for another module.");
-        setTimeout(() => setStep("awaitSecondFile"), 400);
+        setStep("awaitSecondFile");
     };
 
-    const handleSendSecondFile = () => {
+    const handleSendSecondFile = async () => {
         if (step !== "awaitSecondFile") return;
+
+        setHideControls(true);
 
         addMessage({
             id: messageIdCounter++,
@@ -271,153 +407,153 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
             ),
         });
 
-        setIsTyping(true);
+        await streamTextMessage("bot", "Processing your file…", addMessage, setIsTyping, setMessages);
 
-        setTimeout(() => {
-            addText("bot", "Processing your file…");
-        }, 500);
+        const msgId = messageIdCounter++;
+        addMessage({ id: msgId, role: "bot", content: "" });
 
-        setTimeout(() => {
-            addText("bot", "Here are the extracted deadlines for this module.");
-            addMessage({
-                id: messageIdCounter++,
-                role: "bot",
-                content: <TableBubble title="Module 2 Deadlines" data={COURSE_2_WRONG} />,
-            });
+        await streamCaptionIntoMessage(msgId, "Extracted deadlines detected.", setMessages);
 
-            setIsTyping(false);
-        }, 1700);
+        appendCardToMessage(
+            msgId,
+            <TableCard title="Module 2 Deadlines" data={COURSE_2_WRONG} />,
+            setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Do these dates look correct?");
-            setStep("awaitSecondConfirmInitial");
-        }, 2100);
+        setStep("awaitSecondConfirmInitial");
+        setHideControls(false);
     };
 
-
-    const handleFlagIncorrectSecond = () => {
+    const handleFlagIncorrectSecond = async () => {
         if (step !== "awaitSecondConfirmInitial") return;
+
+        setHideControls(true);
 
         addText("user", "The deadline for 1D Project Proposal is actually 2025-09-21.");
 
-        setIsTyping(true);
+        await streamTextMessage(
+            "bot",
+            "Fixing the dates...",
+            addMessage, setIsTyping, setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Fixing the dates...");
-        }, 500);
+        const msgId = messageIdCounter++;
+        addMessage({ id: msgId, role: "bot", content: "" });
 
-        setTimeout(() => {
-            addText("bot", "Updated table:");
-            addMessage({
-                id: messageIdCounter++,
-                role: "bot",
-                content: <TableBubble title="Module 2 (Updated)" data={COURSE_2} />,
-            });
+        await streamCaptionIntoMessage(msgId, "Here is the corrected version:", setMessages);
 
-            setIsTyping(false);
-        }, 1600);
+        appendCardToMessage(
+            msgId,
+            <TableCard title="Module 2 (Updated)" data={COURSE_2} />,
+            setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Please confirm this updated table.");
-            setStep("awaitSecondConfirmCorrected");
-        }, 2000);
+        setStep("awaitSecondConfirmCorrected");
+        setHideControls(false);
     };
 
-
-    const handleSecondAllCorrect = () => {
+    const handleSecondAllCorrect = async () => {
         if (step !== "awaitSecondConfirmCorrected") return;
 
+        setHideControls(true);
         addText("user", "All dates correct!");
 
-        setTimeout(() => addText("bot", "Perfect — everything’s updated!"), 500);
+        await streamTextMessage(
+            "bot",
+            "Perfect — everything’s updated! Would you like to upload more courses, or are you done?",
+            addMessage,
+            setIsTyping,
+            setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Would you like to upload more courses, or are you done?");
-            setStep("awaitContinueOrDoneSecond");
-        }, 900);
+        setStep("awaitContinueOrDoneSecond");
+        setHideControls(false);
     };
 
-    const handleDoneUploading = () => {
+    const handleDoneUploading = async () => {
         if (step !== "awaitContinueOrDoneSecond") return;
 
+        setHideControls(true);
         addText("user", "I’m done uploading my course handouts!");
 
-        setIsTyping(true);
+        await streamTextMessage(
+            "bot",
+            "Perfect — compiling your full term overview…",
+            addMessage, setIsTyping, setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Perfect — compiling your full term overview…");
-        }, 600);
+        const msgId = messageIdCounter++;
+        addMessage({ id: msgId, role: "bot", content: "" });
 
-        setTimeout(() => {
-            addText("bot", "Here’s your combined deadline table for the entire term.");
-            addMessage({
-                id: messageIdCounter++,
-                role: "bot",
-                content: <TableBubble title="Overall Term Schedule" data={OVERALL} />,
-            });
+        await streamCaptionIntoMessage(msgId, "Here’s your combined deadline table:", setMessages);
 
-            setIsTyping(false);
-        }, 1900);
+        appendCardToMessage(
+            msgId,
+            <TableCard title="Overall Term Schedule" data={OVERALL} />,
+            setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Please confirm these deadlines.");
-            setStep("awaitOverallConfirm");
-        }, 2300);
+        setStep("awaitOverallConfirm");
+        setHideControls(false);
     };
 
-
-    const handleConfirmDeadlines = () => {
+    const handleConfirmDeadlines = async () => {
         if (step !== "awaitOverallConfirm") return;
+
+        setHideControls(true);
         addText("user", "I confirm these deadlines.");
 
-        setTimeout(() => addText("bot", "Deadlines confirmed!"), 500);
-        setTimeout(() => addText("bot", "Would you like me to add everything to your calendar?"), 900);
+        await streamTextMessage(
+            "bot",
+            "Deadlines confirmed! Would you like me to add everything to your calendar?",
+            addMessage, setIsTyping, setMessages
+        );
 
         setStep("awaitCalendarChoice");
+        setHideControls(false);
     };
 
-    const handleAddToCalendar = () => {
+    const handleAddToCalendar = async () => {
         if (step !== "awaitCalendarChoice") return;
 
+        setHideControls(true);
         addText("user", "Yes, add the deadlines to my calendar!");
 
-        setIsTyping(true);
+        await streamTextMessage(
+            "bot",
+            "Adding everything to your calendar…",
+            addMessage, setIsTyping, setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "Adding everything to your calendar…");
-        }, 500);
+        await streamTextMessage(
+            "bot",
+            "All set! Your deadlines now include reminders.",
+            addMessage, setIsTyping, setMessages
+        );
 
-        setTimeout(() => {
-            addText("bot", "All set! Your deadlines now include reminders.");
-            setIsTyping(false);
-        }, 1600);
-
-        setTimeout(() => {
-            addMessage({
-                id: messageIdCounter++,
-                role: "bot",
-                content: (
-                    <div>
-                        <p>You can view your updated calendar below:</p>
-                        <div
-                            className="inline-flex mt-2 px-4 py-2 text-xs font-semibold rounded-full border border-teal-700 text-teal-700 opacity-50 cursor-not-allowed"
-                        >
-                            Take me to my calendar
-                        </div>
-
+        addMessage({
+            id: messageIdCounter++,
+            role: "bot",
+            content: (
+                <div>
+                    <p className="mb-2">You can view your updated calendar below:</p>
+                    <div className="inline-flex mt-2 px-4 py-2 text-xs font-semibold rounded-full border border-teal-700 text-teal-700 opacity-50 cursor-not-allowed">
+                        Take me to my calendar
                     </div>
-                ),
-            });
-        }, 2100);
+                </div>
+            )
+        });
 
-        setTimeout(() => {
-            addText("bot", "Your chat has been saved. Feel free to revisit anytime!");
-            setStep("finished");
-        }, 2600);
+        setStep("finished");
+        setHideControls(false);
     };
 
+    /* ============================================================================
+       CONTROLS (WRAP, HIDE DURING BOT REPLY, EXACT UX AS WEEKLY)
+    ============================================================================ */
 
     const renderControls = () => {
+        if (isTyping || hideControls) return null;
 
         if (step === "awaitTermDates") {
             return (
@@ -442,7 +578,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
         if (step === "awaitFirstFile") {
             return (
                 <div className="w-full max-w-[720px] mx-auto px-4 pb-4">
-                    <div className="border rounded-2xl p-3 text-xs bg-white shadow-sm flex items-center justify-between">
+                    <div className="border rounded-2xl p-3 text-xs bg-white shadow-sm flex items-center justify-between flex-wrap gap-3">
                         <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center text-[10px] font-bold text-teal-700">
                                 PDF
@@ -454,7 +590,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
                         </div>
                         <button
                             onClick={handleSendFirstFile}
-                            className="ml-3 px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
+                            className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                         >
                             Send
                         </button>
@@ -498,7 +634,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
         if (step === "awaitSecondFile") {
             return (
                 <div className="w-full max-w-[720px] mx-auto px-4 pb-4">
-                    <div className="border rounded-2xl p-3 text-xs bg-white shadow-sm flex items-center justify-between">
+                    <div className="border rounded-2xl p-3 text-xs bg-white shadow-sm flex items-center justify-between flex-wrap gap-3">
                         <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center text-[10px] font-bold text-teal-700">
                                 PDF
@@ -510,7 +646,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
                         </div>
                         <button
                             onClick={handleSendSecondFile}
-                            className="ml-3 px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
+                            className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                         >
                             Send
                         </button>
@@ -521,7 +657,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
         if (step === "awaitSecondConfirmInitial") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap justify-end">
                     <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
                         All dates correct!
                     </button>
@@ -537,7 +673,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
         if (step === "awaitSecondConfirmCorrected") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap justify-end">
                     <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
                         Flag incorrect dates
                     </button>
@@ -553,7 +689,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
         if (step === "awaitContinueOrDoneSecond") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap justify-end">
                     <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
                         Continue uploading
                     </button>
@@ -582,7 +718,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
         if (step === "awaitCalendarChoice") {
             return (
-                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 justify-end">
+                <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex gap-2 flex-wrap justify-end">
                     <button disabled className="px-4 py-2 rounded-full border text-gray-400 border-gray-300 text-xs font-semibold">
                         No, send my calendar as a PDF
                     </button>
@@ -601,7 +737,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
                 <div className="w-full max-w-[720px] mx-auto px-4 pb-4 flex justify-end">
                     <button
                         onClick={() => typeof onEnd === "function" && onEnd()}
-                        className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold active:scale-95 transition-transform"
+                        className="px-4 py-2 rounded-full bg-teal-700 text-white text-xs font-semibold"
                     >
                         End chat
                     </button>
@@ -612,7 +748,9 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
         return null;
     };
 
-
+    /* ============================================================================
+       RENDER
+    ============================================================================ */
 
     return (
         <div className="flex flex-col h-full pb-[120px]">

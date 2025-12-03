@@ -11,14 +11,16 @@ import { getTasks } from "../services/tasks";
 import { getEvents } from "../services/events";
 import { groupDayItems } from "../utils/groupDayItems.js";
 
+import ImportIcon from "../assets/icons/Outlined/import_outline.svg";
+
+
 /* ----------------- constants ----------------- */
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thur", "Fri", "Sat", "Sun"];
 export const WEEKDAY_LABELS_CONST = WEEKDAY_LABELS;
 
 /* ----------------- helpers ----------------- */
-// 🔹 Fixed: no more UTC shifting
 export function toISODate(date) {
-    return date.toLocaleDateString("en-CA"); // YYYY-MM-DD
+    return date.toLocaleDateString("en-CA");
 }
 
 export function formatTime12h(t) {
@@ -64,12 +66,11 @@ export function getWeekStart(date) {
     return d;
 }
 
-/* ==================== MAIN PAGE ==================== */
+/* ========================================================= */
 
 export default function CalendarPage() {
 
     const today = new Date("2025-09-22");
-
 
     const [mode, setMode] = useState("monthly");
     const [currentMonth] = useState(today);
@@ -81,7 +82,12 @@ export default function CalendarPage() {
     const [quickText, setQuickText] = useState("");
     const [listExpanded, setListExpanded] = useState(true);
 
-    const [selectedItem, setSelectedItem] = useState(null); // NEW
+    const [selectedItem, setSelectedItem] = useState(null);
+
+    /* -------- Wizard-of-Oz ICS Import Modal -------- */
+    const [icsModalOpen, setIcsModalOpen] = useState(false);
+    const [icsStep, setIcsStep] = useState("idle"); // idle → loading → preview
+    const [fakeImportedEvents, setFakeImportedEvents] = useState([]);
 
     const calendarTabs = [
         { id: "weekly", label: "Weekly" },
@@ -142,6 +148,79 @@ export default function CalendarPage() {
         load();
     }, []);
 
+    /* -------- Wizard-of-Oz importer logic -------- */
+
+    function startIcsImport() {
+        setIcsModalOpen(true);
+        setIcsStep("loading");
+
+        // fake slow progress
+        setTimeout(() => {
+            const mock = [
+                {
+                    id: "ics1",
+                    title: "Lecture: Operating Systems",
+                    kind: "event",
+                    date: "2025-09-23",
+                    time: "14:00",
+                    start_date: "2025-09-23",
+                    end_date: "2025-09-23",
+                    start_time: "14:00",
+                    end_time: "16:00",
+                    color: "#017484",
+                    location: "LT4",
+                },
+                {
+                    id: "ics2",
+                    title: "Group Meeting: HCI Project",
+                    kind: "event",
+                    date: "2025-09-24",
+                    time: "10:00",
+                    start_date: "2025-09-24",
+                    end_date: "2025-09-24",
+                    start_time: "10:00",
+                    end_time: "12:00",
+                    color: "#D97706",
+                    location: "FabLab",
+                },
+                {
+                    id: "ics3",
+                    title: "Tutor Consultation",
+                    kind: "event",
+                    date: "2025-09-24",
+                    time: "17:00",
+                    start_date: "2025-09-24",
+                    end_date: "2025-09-24",
+                    start_time: "17:00",
+                    end_time: "18:00",
+                    color: "#8B5CF6",
+                    location: "Think Tank 2",
+                },
+                {
+                    id: "ics4",
+                    title: "Submission Deadline: DB Assignment",
+                    kind: "event",
+                    date: "2025-09-26",
+                    time: "23:59",
+                    start_date: "2025-09-26",
+                    end_date: "2025-09-26",
+                    start_time: "23:59",
+                    end_time: "23:59",
+                    color: "#EF4444",
+                },
+            ];
+
+            setFakeImportedEvents(mock);
+            setIcsStep("preview");
+        }, 1800);
+    }
+
+    function confirmIcsImport() {
+        setEvents([...events, ...fakeImportedEvents]);
+        setIcsModalOpen(false);
+        setIcsStep("idle");
+    }
+
     /* -------- memoized mapping -------- */
     const tasksByDate = useMemo(() => {
         const map = new Map();
@@ -178,6 +257,8 @@ export default function CalendarPage() {
         setEvents(eventRows);
     }
 
+    /* ========================================================= */
+
     return (
         <div className="min-h-screen bg-white px-5 pb-[110px]">
 
@@ -195,7 +276,18 @@ export default function CalendarPage() {
                     </div>
                 </div>
 
-                <div className="w-[40px]" />
+                {/* ICS Import Button */}
+                <button
+                    onClick={startIcsImport}
+                    className="p-2 rounded-lg active:scale-95 transition"
+                >
+                    <img
+                        src={ImportIcon}
+                        alt="Import .ics"
+                        className="w-7 h-7"
+                    />
+                </button>
+
             </div>
 
             {/* Calendar Section */}
@@ -214,7 +306,7 @@ export default function CalendarPage() {
                 <WeeklyView
                     tasks={tasks}
                     events={events}
-                    onSelect={setSelectedItem}  // 🔥 ADDED
+                    onSelect={setSelectedItem}
                 />
             )}
 
@@ -223,7 +315,7 @@ export default function CalendarPage() {
                 <DayTaskList
                     dayLabel={dayLabel}
                     grouped={grouped}
-                    onSelect={setSelectedItem} // 🔥 ADDED
+                    onSelect={setSelectedItem}
                 />
             )}
 
@@ -245,6 +337,83 @@ export default function CalendarPage() {
                     }}
                 />
             )}
+
+            {/* Wizard-of-Oz ICS Import Modal */}
+            {icsModalOpen && (
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end z-[9999]">
+                    <div className="w-full flex justify-center">
+                        <div className="bg-white w-full max-w-[430px] rounded-t-[22px] px-5 pt-6 pb-4 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] animate-[slideUp_0.25s_ease-out]">
+
+                            {/* --- Loading Step --- */}
+                            {icsStep === "loading" && (
+                                <div className="text-center py-12">
+                                    <div className="animate-spin h-9 w-9 border-4 border-[#017484] border-t-transparent rounded-full mx-auto mb-4"></div>
+                                    <p className="text-[#017484] text-[15px] font-medium tracking-wide">
+                                        Scanning calendar file…
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* --- Preview Step --- */}
+                            {icsStep === "preview" && (
+                                <div>
+                                    {/* Header */}
+                                    <h2 className="text-[18px] font-bold text-[#017484] mb-4 tracking-tight">
+                                        Preview Imported Events
+                                    </h2>
+
+                                    {/* Event Cards */}
+                                    <div className="space-y-3 mb-6">
+                                        {fakeImportedEvents.map(ev => (
+                                            <div
+                                                key={ev.id}
+                                                className="p-4 rounded-[14px] border border-[#DCEFF1] bg-[#FAFEFE] shadow-sm"
+                                            >
+                                    <span className="font-semibold text-[15px] text-[#01606A]">
+                                        {ev.title}
+                                    </span>
+
+                                                <span className="block mt-1 text-[12px] text-[#4D7C82]">
+                                        {ev.date} — {formatTime12h(ev.time)}
+                                    </span>
+
+                                                {ev.location && (
+                                                    <span className="block mt-0.5 text-[12px] text-[#79A8AD]">
+                                            {ev.location}
+                                        </span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Divider */}
+                                    <div className="h-[1px] bg-[#E4F1F2] mb-4"></div>
+
+                                    {/* Import Button */}
+                                    <button
+                                        className="w-full bg-[#017484] text-white py-3.5 rounded-xl font-semibold text-[15px] tracking-wide shadow-sm active:scale-[0.97] transition"
+                                        onClick={confirmIcsImport}
+                                    >
+                                        Import Events
+                                    </button>
+
+                                    {/* Cancel Button */}
+                                    <button
+                                        className="w-full mt-3 text-[#017484] py-2 text-[14px] active:opacity-60 transition"
+                                        onClick={() => setIcsModalOpen(false)}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            )}
+
+                        </div>
+                    </div>
+                </div>
+            )}
+
+
+
         </div>
     );
 }
