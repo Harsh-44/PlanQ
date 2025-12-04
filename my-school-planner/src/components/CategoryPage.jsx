@@ -13,8 +13,6 @@ const DEFAULT_PICKER_COLOR = "#02646E";
 export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
     const [categories, setCategories] = useState([]);
-    const [slideIn, setSlideIn] = useState(false);
-
     const [tempCategory, setTempCategory] = useState(currentSelection?.category || null);
     const [tempSubcategory, setTempSubcategory] = useState(currentSelection?.subcategory || null);
     const [expanded, setExpanded] = useState(currentSelection?.category?.id || null);
@@ -23,34 +21,18 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
     const [newCatColor, setNewCatColor] = useState(DEFAULT_PICKER_COLOR);
     const [newSubName, setNewSubName] = useState("");
 
-    /* Load categories on mount + slide anim */
+    /* Load categories on mount */
     useEffect(() => {
         async function load() {
             const data = await getCategoriesWithSubcategories();
             setCategories(data);
         }
         load();
-
-        setTimeout(() => setSlideIn(true), 10);
     }, []);
-
-    /* Close MiniDrawer AFTER slide animation */
-    useEffect(() => {
-        if (!slideIn) {
-            const timer = setTimeout(() => {
-                onClose?.();
-            }, 180);
-            return () => clearTimeout(timer);
-        }
-    }, [slideIn]);
 
     async function refresh() {
         const data = await getCategoriesWithSubcategories();
         setCategories(data);
-    }
-
-    function close() {
-        setSlideIn(false);
     }
 
     function selectCategory(cat) {
@@ -66,7 +48,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
 
     function confirmSelection() {
         onSelect({ category: tempCategory, subcategory: tempSubcategory });
-        close();
+        onClose(); // Only close MiniDrawer, NOT parent modal
     }
 
     async function addCategory() {
@@ -85,14 +67,11 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
     }
 
     return (
-        <div
-            className={`w-full px-3 pb-4 transition-all duration-300
-            ${slideIn ? "opacity-100 translate-y-0" : "opacity-0 translate-y-[20px]"}`}
-        >
+        <div className="w-full px-3 pb-4">
 
             {/* HEADER */}
             <div className="flex items-center justify-between py-3 border-b border-[#E1F1F3]">
-                <button onClick={close} className="p-1">
+                <button onClick={onClose} className="p-1">
                     <img src={ArrowIcon} alt="back" className="w-5 h-5 opacity-70 rotate-180" />
                 </button>
 
@@ -120,7 +99,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                         <div
                             key={cat.id}
                             className={`p-3 rounded-xl bg-[#F4FEFF] border transition-all duration-200
-                            ${isSelected ? "border-[#00C5C7] shadow" : "border-transparent"}`}
+                                ${isSelected ? "border-[#00C5C7] shadow" : "border-transparent"}`}
                         >
                             <button
                                 onClick={() => selectCategory(cat)}
@@ -205,7 +184,7 @@ export default function CategoryPage({ onSelect, onClose, currentSelection }) {
                     onClick={confirmSelection}
                     disabled={!tempCategory}
                     className={`w-full py-3 rounded-[14px] text-[14px] font-semibold 
-                    ${tempCategory ? "bg-[#00C5C7] text-white" : "bg-[#00C5C7]/40 text-white"}`}
+                        ${tempCategory ? "bg-[#00C5C7] text-white" : "bg-[#00C5C7]/40 text-white"}`}
                 >
                     Confirm
                 </button>

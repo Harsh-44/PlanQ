@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { deleteTask } from "../services/tasks";
+import SubtaskIcon from "../assets/icons/Outlined/subtasks_outline.svg?url";
 
 export default function TaskCard({ task, onRemove, onUndo, onView }) {
     const [checked, setChecked] = useState(false);
     const [animateBack, setAnimateBack] = useState(false);
     const [timeLabel, setTimeLabel] = useState("");
 
+    /* ---------------- TIME LABEL ---------------- */
     function formatTimeLabel() {
         if (!task.time || !task.date) {
             setTimeLabel("");
@@ -60,6 +62,12 @@ export default function TaskCard({ task, onRemove, onUndo, onView }) {
         return () => clearInterval(interval);
     }, []);
 
+    /* ---------------- SUBTASK COUNTERS ---------------- */
+    const totalSubs = task.subtasks?.length || 0;
+    const completedSubs = task.subtasks?.filter((s) => s.done).length || 0;
+    const hasSubtasks = totalSubs > 0;
+
+    /* ---------------- CHECKBOX TOGGLE ---------------- */
     async function handleToggle(e) {
         e.stopPropagation();
 
@@ -79,6 +87,7 @@ export default function TaskCard({ task, onRemove, onUndo, onView }) {
         }
     }
 
+    /* ---------------- RENDER ---------------- */
     return (
         <div
             onClick={() => onView && onView(task)}
@@ -97,6 +106,7 @@ export default function TaskCard({ task, onRemove, onUndo, onView }) {
                 touchAction: "manipulation",
             }}
         >
+            {/* Checkbox */}
             <button
                 onClick={handleToggle}
                 style={{
@@ -115,6 +125,7 @@ export default function TaskCard({ task, onRemove, onUndo, onView }) {
                 {checked ? "✓" : ""}
             </button>
 
+            {/* Text Column */}
             <div
                 style={{
                     position: "relative",
@@ -123,6 +134,7 @@ export default function TaskCard({ task, onRemove, onUndo, onView }) {
                     flexDirection: "column",
                 }}
             >
+                {/* Title */}
                 <span
                     style={{
                         fontSize: "16px",
@@ -135,21 +147,69 @@ export default function TaskCard({ task, onRemove, onUndo, onView }) {
                     {task.title}
                 </span>
 
-                {timeLabel !== "" && (
-                    <span
+                {/* Subtasks + Time Label Row */}
+                {(hasSubtasks || timeLabel) && (
+                    <div
                         style={{
-                            fontSize: "12px",
-                            marginTop: "4px",
-                            color: "#5DA7A1",
-                            fontWeight: 500,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            marginTop: "1px",
                             opacity: checked ? 0.3 : 1,
                             transition: "opacity .25s ease",
+                            flexWrap: "wrap"
                         }}
                     >
-                        {timeLabel}
-                    </span>
+                        {/* Subtask Counter */}
+                        {hasSubtasks && (
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                <img
+                                    src={SubtaskIcon}
+                                    alt=""
+                                    style={{ width: "14px", height: "14px", opacity: 0.75 }}
+                                />
+                                <span
+                                    style={{
+                                        fontSize: "12px",
+                                        color: "#5DA7A1",
+                                        fontWeight: 500,
+                                    }}
+                                >
+                    {completedSubs}/{totalSubs} subtasks
+                </span>
+                            </div>
+                        )}
+
+                        {/* Dot Separator (only if both exist) */}
+                        {hasSubtasks && timeLabel !== "" && (
+                            <span
+                                style={{
+                                    fontSize: "14px",
+                                    color: "#A5C8C9",
+                                    userSelect: "none",
+                                }}
+                            >
+                •
+            </span>
+                        )}
+
+                        {/* Time Label */}
+                        {timeLabel !== "" && (
+                            <span
+                                style={{
+                                    fontSize: "12px",
+                                    color: "#5DA7A1",
+                                    fontWeight: 500,
+                                }}
+                            >
+                {timeLabel}
+            </span>
+                        )}
+                    </div>
                 )}
 
+
+                {/* Strike-through line */}
                 <div
                     style={{
                         position: "absolute",
