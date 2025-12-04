@@ -104,6 +104,11 @@ export default function Home() {
     }, []);
 
     useEffect(() => {
+        console.log("TASKS:", tasks);
+    }, [tasks]);
+
+
+    useEffect(() => {
         const handler = (e) => showToast(e.detail);
         window.addEventListener("showToast", handler);
         return () => window.removeEventListener("showToast", handler);

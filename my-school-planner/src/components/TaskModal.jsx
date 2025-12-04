@@ -492,8 +492,9 @@ export default function TaskModal({ onClose, refresh, showToast }) {
             )}
 
             {/* MINI DRAWER: CATEGORY */}
+            {/* CATEGORY — FIXED */}
             {showCategoryPage && (
-                <MiniDrawer onClose={() => setShowCategoryPage(false)}>
+                <MiniDrawer modal={false} onClose={() => setShowCategoryPage(false)}>
                     <div className="px-3 py-4">
                         <CategoryPage
                             currentSelection={{ category: selectedCategory, subcategory: selectedSubcategory }}

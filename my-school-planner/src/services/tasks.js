@@ -92,16 +92,47 @@ export async function getTasks() {
 /**
  * Update a task by its ID.
  *
+ * ⭐ UPDATED — NOW SYNC SUBTASKS LIKE TASKMODAL ⭐
+ *
  * @param {string} id - Task UUID.
  * @param {Object} payload - Fields to update.
  */
 export async function updateTask(id, payload) {
-  const { error } = await supabase
-      .from("tasks")
-      .update(payload)
-      .eq("id", id)
+  const { subtasks, ...taskFields } = payload;
 
-  if (error) throw error
+  // 1️⃣ Update core task fields
+  const { error: updateErr } = await supabase
+      .from("tasks")
+      .update(taskFields)
+      .eq("id", id);
+
+  if (updateErr) throw updateErr;
+
+  // If no subtasks in payload → do NOT modify subtasks
+  if (!subtasks) return;
+
+  // 2️⃣ Remove old subtasks
+  const { error: delErr } = await supabase
+      .from("task_subtasks")
+      .delete()
+      .eq("task_id", id);
+
+  if (delErr) throw delErr;
+
+  // 3️⃣ Insert new subtasks
+  if (subtasks.length > 0) {
+    const rows = subtasks.map(s => ({
+      task_id: id,
+      title: s.title,
+      done: s.done ?? false
+    }));
+
+    const { error: insertErr } = await supabase
+        .from("task_subtasks")
+        .insert(rows);
+
+    if (insertErr) throw insertErr;
+  }
 }
 
 /**
@@ -122,6 +153,9 @@ export async function deleteTask(id) {
 
 /**
  * Toggle a subtask checked/unchecked.
+ *
+ * (This is still here for backwards compatibility,
+ *  but DetailsModal no longer uses it.)
  */
 export async function toggleSubtask(id, done) {
   const { error } = await supabase
@@ -134,6 +168,8 @@ export async function toggleSubtask(id, done) {
 
 /**
  * Delete a single subtask.
+ *
+ * (Still supported for older components)
  */
 export async function deleteSubtask(id) {
   const { error } = await supabase
