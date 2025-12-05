@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getTasks, createTask, deleteTask } from "../services/tasks";
+import { getTasks, createTask, deleteTask, reorderTasks } from "../services/tasks"; // ⭐ ADDED reorderTasks
 import { getEvents } from "../services/events";
 
 import AddTaskButton from "../components/AddTaskButton";
@@ -116,7 +116,10 @@ export default function Home() {
 
     const scheduleItems = mapEvents(events, selectedDate);
 
-    const todaysTasks = tasks.filter((t) => sameDay(t.date, selectedDate));
+    const todaysTasks = tasks
+        .filter(t => sameDay(t.date, selectedDate))
+        .sort((a, b) => a.sort_order - b.sort_order);
+
     const todaysEvents = events.filter((e) => sameDay(e.start_date, selectedDate));
 
     const remindersCount =
@@ -139,16 +142,12 @@ export default function Home() {
 
     useEffect(() => {
         const ids = todaysTasks.map(t => t.id);
-
-        setTaskOrder(prev => {
-            if (prev.length === 0) return ids;
-            if (prev.some(id => !ids.includes(id))) return ids;
-            return prev;
-        });
+        setTaskOrder(ids);
     }, [selectedDate, tasks]);
 
 
-    function handleDragEnd(event) {
+    // ⭐ FULLY UPDATED: SAVE ORDER TO SUPABASE
+    async function handleDragEnd(event) {
         const { active, over } = event;
         if (!over || active.id === over.id) return;
 
@@ -157,6 +156,12 @@ export default function Home() {
 
         const newOrder = arrayMove(taskOrder, oldIndex, newIndex);
         setTaskOrder(newOrder);
+
+        try {
+            await reorderTasks(newOrder);   // ⭐ SAVE PERSISTENT ORDER
+        } catch (err) {
+            console.error("Failed to save task order", err);
+        }
     }
 
 

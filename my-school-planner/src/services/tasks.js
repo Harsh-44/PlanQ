@@ -72,22 +72,33 @@ export async function getTasks() {
   const { data, error } = await supabase
       .from("tasks")
       .select(`
-      *,
+      id,
+      title,
+      date,
+      time,
+      notes,
+      category_id,
+      subcategory_id,
+      location,
+      reminder_value,
+      reminder_unit,
+      repeat_every,
+      sort_order,
       categories(name, color_code),
       subcategories(name),
       task_subtasks(id, title, done)
     `)
-      .order("date")
-      .order("time")
+      .order("sort_order", { ascending: true });
 
-  if (error) throw error
+  if (error) throw error;
 
   return data.map(t => ({
     ...t,
     color: t.categories?.color_code || DEFAULT_COLOR,
     subtasks: t.task_subtasks ?? []
-  }))
+  }));
 }
+
 
 /**
  * Update a task by its ID.
@@ -179,3 +190,26 @@ export async function deleteSubtask(id) {
 
   if (error) throw error
 }
+
+/* -------------------------------------------------------
+   ⭐⭐⭐ NEW: REORDER TASKS (PERSIST SORT ORDER IN SUPABASE) ⭐⭐⭐
+   ------------------------------------------------------- */
+
+/**
+ * Persist the order of tasks after drag & drop.
+ *
+ * @param {Array<string>} orderedIds - Array of task IDs in new order.
+ */
+export async function reorderTasks(orderedIds) {
+  for (let index = 0; index < orderedIds.length; index++) {
+    const id = orderedIds[index];
+
+    const { error } = await supabase
+        .from("tasks")
+        .update({ sort_order: index })
+        .eq("id", id);
+
+    if (error) throw error;
+  }
+}
+
