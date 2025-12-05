@@ -13,6 +13,12 @@ import RepeatIcon from "../assets/icons/Outlined/repeat_outline.svg";
 import LocationIcon from "../assets/icons/Outlined/location_outline.svg";
 import ClockIcon from "../assets/icons/Outlined/clock_outline.svg";
 
+/* ---- NEW FIXED ICON IMPORTS ---- */
+import CalendarIcon from "../assets/icons/Outlined/calendar_outline.svg?url";
+import ReminderIcon from "../assets/icons/Outlined/reminder_outline.svg?url";
+import CategoryIcon from "../assets/icons/Outlined/category_outline.svg?url";
+
+
 /* ---------------- HELPERS ---------------- */
 const pad2 = (n) => String(n).padStart(2, "0");
 const getToday = () => new Date().toISOString().slice(0, 10);
@@ -116,7 +122,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
         if (mode === "task") {
             await createTask({
                 ...shared,
-                subtasks, // <-- now only tasks get subtasks
+                subtasks, // now only tasks get subtasks
                 date: startDate,
                 time: startTime,
                 repeat_type: repeat !== "none" ? repeat : null,
@@ -180,9 +186,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
 
                         <form
                             onSubmit={submit}
-                            className={`space-y-2 transition-opacity duration-200 ${
-                                fade ? "opacity-100" : "opacity-0"
-                            }`}
+                            className={`space-y-2 transition-opacity duration-200 ${fade ? "opacity-100" : "opacity-0"}`}
                         >
                             <input
                                 placeholder="Add Title"
@@ -208,7 +212,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                                     onClick={() => setOpenMini("date")}
                                     className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#017484] border border-[#A1DADD] font-medium text-[13px]"
                                 >
-                                    <img src="/src/assets/icons/Outlined/calendar_outline.svg" className="w-[16px] h-[16px]" />
+                                    <img src={CalendarIcon} className="w-[16px] h-[16px]" />
                                     {formatDatePretty(startDate)}
                                 </button>
 
@@ -218,7 +222,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                                     onClick={() => setOpenMini("reminder")}
                                     className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#017484] border border-[#A1DADD] font-medium text-[13px]"
                                 >
-                                    <img src="/src/assets/icons/Outlined/reminder_outline.svg" className="w-[16px] h-[16px]" />
+                                    <img src={ReminderIcon} className="w-[16px] h-[16px]" />
                                     Reminder
                                 </button>
 
@@ -228,7 +232,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                                     onClick={() => setShowCategoryPage(true)}
                                     className="flex items-center font-medium gap-2 px-3 py-2 rounded-lg text-[#017484] border border-[#A1DADD] text-[13px]"
                                 >
-                                    <img src="/src/assets/icons/Outlined/category_outline.svg" className="w-[16px] h-[16px]" />
+                                    <img src={CategoryIcon} className="w-[16px] h-[16px]" />
                                     {selectedCategory?.name || "Category"}
                                 </button>
                             </div>
@@ -292,9 +296,7 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                                 <button
                                     type="submit"
                                     disabled={!title.trim() || saving}
-                                    className={`px-6 py-3 rounded-xl font-semibold text-white text-[14px] ${
-                                        saving || !title.trim() ? "bg-[#00C5C7]/40" : "bg-[#00C5C7]"
-                                    }`}
+                                    className={`px-6 py-3 rounded-xl font-semibold text-white text-[14px] ${saving || !title.trim() ? "bg-[#00C5C7]/40" : "bg-[#00C5C7]"}`}
                                 >
                                     {saving ? "Saving..." : "Save"}
                                 </button>
@@ -313,22 +315,18 @@ export default function TaskModal({ onClose, refresh, showToast }) {
 
                         {/* ------- ALL DAY TOGGLE ------- */}
                         <div className="flex justify-between items-center">
-                <span className="flex items-center gap-3 text-[15px] text-[#02646E] font-medium">
-                    <img src={ClockIcon} className="w-[20px]" />
-                    All-day
-                </span>
+                            <span className="flex items-center gap-3 text-[15px] text-[#02646E] font-medium">
+                                <img src={ClockIcon} className="w-[20px]" />
+                                All-day
+                            </span>
 
                             <button
                                 type="button"
                                 onClick={() => setAllDay(!allDay)}
-                                className={`relative w-[46px] h-[26px] rounded-full transition-all ${
-                                    allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"
-                                }`}
+                                className={`relative w-[46px] h-[26px] rounded-full transition-all ${allDay ? "bg-[#00C5C7]" : "bg-[#D7E3E4]"}`}
                             >
                                 <div
-                                    className={`absolute top-[3px] h-[20px] w-[20px] rounded-full bg-white shadow-md transition-all ${
-                                        allDay ? "translate-x-[20px]" : "translate-x-[3px]"
-                                    }`}
+                                    className={`absolute top-[3px] h-[20px] w-[20px] rounded-full bg-white shadow-md transition-all ${allDay ? "translate-x-[20px]" : "translate-x-[3px]"}`}
                                 ></div>
                             </button>
                         </div>
@@ -339,12 +337,13 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                             <div className="grid grid-cols-3 items-center">
 
                                 {/* ------- START DATE + TIME ------- */}
-                                <div className="flex flex-col gap-1 cursor-pointer"
-                                     onClick={() => document.getElementById("date-start-hidden").showPicker?.()}
+                                <div
+                                    className="flex flex-col gap-1 cursor-pointer"
+                                    onClick={() => document.getElementById("date-start-hidden").showPicker?.()}
                                 >
-                        <span className="text-[#02646E] font-medium text-[15px]">
-                            {formatDatePretty(startDate)}
-                        </span>
+                                    <span className="text-[#02646E] font-medium text-[15px]">
+                                        {formatDatePretty(startDate)}
+                                    </span>
 
                                     {!allDay && (
                                         <div
@@ -366,12 +365,13 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                                 </div>
 
                                 {/* ------- END DATE + TIME ------- */}
-                                <div className="flex flex-col gap-1 cursor-pointer items-end"
-                                     onClick={() => document.getElementById("date-end-hidden").showPicker?.()}
+                                <div
+                                    className="flex flex-col gap-1 cursor-pointer items-end"
+                                    onClick={() => document.getElementById("date-end-hidden").showPicker?.()}
                                 >
-                        <span className="text-[#02646E] font-medium text-[15px]">
-                            {formatDatePretty(endDate)}
-                        </span>
+                                    <span className="text-[#02646E] font-medium text-[15px]">
+                                        {formatDatePretty(endDate)}
+                                    </span>
 
                                     {!allDay && (
                                         <div
@@ -453,7 +453,6 @@ export default function TaskModal({ onClose, refresh, showToast }) {
                 </MiniDrawer>
             )}
 
-
             {/* MINI DRAWER: REMINDER */}
             {openMini === "reminder" && (
                 <MiniDrawer onClose={() => setOpenMini(null)}>
@@ -492,7 +491,6 @@ export default function TaskModal({ onClose, refresh, showToast }) {
             )}
 
             {/* MINI DRAWER: CATEGORY */}
-            {/* CATEGORY — FIXED */}
             {showCategoryPage && (
                 <MiniDrawer modal={false} onClose={() => setShowCategoryPage(false)}>
                     <div className="px-3 py-4">

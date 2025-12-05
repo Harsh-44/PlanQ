@@ -9,7 +9,7 @@ import DeleteIcon from "../assets/icons/Outlined/delete_outline.svg?url";
 import { deleteTask, updateTask } from "../services/tasks";
 import { deleteEvent, updateEvent } from "../services/events";
 
-import SubtaskCard from "./SubtaskCard";
+import SubtaskCard from "./SubTaskCard";
 import MiniDrawer from "./MiniDrawer";
 import CategoryPage from "./CategoryPage";
 
