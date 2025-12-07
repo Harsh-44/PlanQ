@@ -29,8 +29,8 @@ const DEFAULT_ITEMS = [
     },
 ];
 
-export default function ScheduleTimeline({ items }) {
-    const data = items && items.length ? items : [];
+export default function ScheduleTimeline({ items = [], onView }) {
+    const data = items.length ? items : [];
 
     if (!data.length) {
         return (
@@ -51,13 +51,13 @@ export default function ScheduleTimeline({ items }) {
                         <div key={item.id} className="flex">
                             {/* Times */}
                             <div className="mr-3 flex flex-col items-end">
-                <span className="text-[11px] font-bold text-[#017484]">
-                  {item.start}
-                </span>
+                                <span className="text-[11px] font-bold text-[#017484]">
+                                    {item.start}
+                                </span>
                                 {item.end && (
                                     <span className="mt-1 text-[10px] font-medium text-[#7BA7AC]">
-                    {item.end}
-                  </span>
+                                        {item.end}
+                                    </span>
                                 )}
                             </div>
 
@@ -78,7 +78,10 @@ export default function ScheduleTimeline({ items }) {
                 {data.map((item) => (
                     <div
                         key={item.id}
-                            className="rounded-[22px] bg-[#F5FCFF] px-4 py-3"
+                        className="rounded-[22px] bg-[#F5FCFF] px-4 py-3 cursor-pointer"
+                        onClick={() => {
+                            if (onView && item.raw) onView(item.raw);
+                        }}
                     >
                         <div className="text-[13px] font-extrabold text-[#017484]">
                             {item.title}

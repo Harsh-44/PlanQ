@@ -58,8 +58,10 @@ function mapEvents(events, selectedDate) {
             start: e.is_all_day ? "All day" : formatTime12h(e.start_time),
             end: e.is_all_day ? "" : formatTime12h(e.end_time),
             title: e.title || "Untitled event",
+            raw: e,                    // ⭐ KEEP ORIGINAL EVENT OBJECT
         }));
 }
+
 
 
 export default function Home() {
@@ -196,7 +198,9 @@ export default function Home() {
             content: (
                 <ScheduleTimeline
                     items={scheduleItems.length ? scheduleItems : undefined}
+                    onView={(fullEvent) => setSelectedDetails(fullEvent)}
                 />
+
             ),
         },
         {
