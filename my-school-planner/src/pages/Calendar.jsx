@@ -1,3 +1,4 @@
+// src/pages/Calendar.jsx
 import { useMemo, useState, useEffect } from "react";
 import SegmentedTabs from "../components/SegmentedTabs";
 
@@ -12,7 +13,6 @@ import { getEvents } from "../services/events";
 import { groupDayItems } from "../utils/groupDayItems.js";
 
 import ImportIcon from "../assets/icons/Outlined/import_outline.svg";
-
 
 /* ----------------- constants ----------------- */
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thur", "Fri", "Sat", "Sun"];
@@ -84,23 +84,24 @@ export default function CalendarPage() {
 
     const [selectedItem, setSelectedItem] = useState(null);
 
-    /* -------- Wizard-of-Oz ICS Import Modal -------- */
+    /* -------- ICS Import -------- */
     const [icsModalOpen, setIcsModalOpen] = useState(false);
-    const [icsStep, setIcsStep] = useState("idle"); // idle → loading → preview
-    const [fakeImportedEvents, setFakeImportedEvents] = useState([]);
+    const [icsStep, setIcsStep] = useState("idle");
+    const [importedPreview, setImportedPreview] = useState([]);
+
+    /* Prevent ICS ghosts */
+    const [deletedLocalIds, setDeletedLocalIds] = useState([]);
 
     const calendarTabs = [
         { id: "weekly", label: "Weekly" },
         { id: "monthly", label: "Monthly" },
     ];
 
+    /* -------- Load DB tasks/events -------- */
     useEffect(() => {
         async function load() {
             try {
-                const [taskRows, eventRows] = await Promise.all([
-                    getTasks(),
-                    getEvents(),
-                ]);
+                const [taskRows, eventRows] = await Promise.all([getTasks(), getEvents()]);
 
                 const DEFAULT_COLOR = "#02646EB3";
 
@@ -140,7 +141,6 @@ export default function CalendarPage() {
 
                 setTasks(mappedTasks);
                 setEvents(mappedEvents);
-
             } catch (err) {
                 console.error("Failed to load calendar data", err);
             }
@@ -148,13 +148,12 @@ export default function CalendarPage() {
         load();
     }, []);
 
-    /* -------- Wizard-of-Oz importer logic -------- */
+    /* -------- ICS importer logic -------- */
 
     function startIcsImport() {
         setIcsModalOpen(true);
         setIcsStep("loading");
 
-        // fake slow progress
         setTimeout(() => {
             const mock = [
                 {
@@ -210,18 +209,36 @@ export default function CalendarPage() {
                 },
             ];
 
-            setFakeImportedEvents(mock);
+            setImportedPreview(mock);
             setIcsStep("preview");
         }, 1800);
     }
 
     function confirmIcsImport() {
-        setEvents([...events, ...fakeImportedEvents]);
+        setEvents(prev => [
+            ...prev,
+            ...importedPreview
+                .filter(e => !deletedLocalIds.includes(e.id))
+                .map(e => ({ ...e, isLocal: true }))
+        ]);
+
         setIcsModalOpen(false);
         setIcsStep("idle");
     }
 
-    /* -------- memoized mapping -------- */
+    /* -------- Local filtering helpers -------- */
+
+    function removeLocalItem(item) {
+        if (item.kind === "task") {
+            setTasks(prev => prev.filter(t => t.id !== item.id));
+        } else {
+            setEvents(prev => prev.filter(e => e.id !== item.id));
+            setDeletedLocalIds(prev => [...prev, item.id]);
+        }
+    }
+
+    /* -------- mapping -------- */
+
     const tasksByDate = useMemo(() => {
         const map = new Map();
         tasks.forEach((t) => {
@@ -236,11 +253,12 @@ export default function CalendarPage() {
         const map = new Map();
         events.forEach((e) => {
             if (!e.date) return;
+            if (deletedLocalIds.includes(e.id)) return;
             if (!map.has(e.date)) map.set(e.date, []);
             map.get(e.date).push(e);
         });
         return map;
-    }, [events]);
+    }, [events, deletedLocalIds]);
 
     const tasksToday = tasksByDate.get(toISODate(selectedDate)) || [];
     const eventsToday = eventsByDate.get(toISODate(selectedDate)) || [];
@@ -253,8 +271,46 @@ export default function CalendarPage() {
 
     async function refreshAll() {
         const [taskRows, eventRows] = await Promise.all([getTasks(), getEvents()]);
-        setTasks(taskRows);
-        setEvents(eventRows);
+        const DEFAULT_COLOR = "#02646EB3";
+
+        const mappedTasks = (taskRows || []).map((t) => ({
+            id: t.id,
+            date: t.date,
+            time: t.time,
+            title: t.title,
+            kind: "task",
+            category: t.categories?.name || null,
+            color: t.categories?.color_code || DEFAULT_COLOR,
+            subcategory: t.subcategories?.name || null,
+            notes: t.notes,
+            location: t.location,
+            reminder_value: t.reminder_value,
+            reminder_unit: t.reminder_unit
+        }));
+
+        const mappedEvents = (eventRows || []).map((e) => ({
+            id: e.id,
+            date: e.start_date,
+            time: e.start_time,
+            title: e.title,
+            kind: "event",
+            category: e.categories?.name || null,
+            color: e.categories?.color_code || DEFAULT_COLOR,
+            subcategory: e.subcategories?.name || null,
+            notes: e.notes,
+            location: e.location,
+            start_date: e.start_date,
+            end_date: e.end_date,
+            start_time: e.start_time,
+            end_time: e.end_time,
+            reminder_value: e.reminder_value,
+            reminder_unit: e.reminder_unit
+        }));
+
+        const local = events.filter(e => e.isLocal && !deletedLocalIds.includes(e.id));
+
+        setTasks(mappedTasks);
+        setEvents([...mappedEvents, ...local]);
     }
 
     /* ========================================================= */
@@ -276,21 +332,15 @@ export default function CalendarPage() {
                     </div>
                 </div>
 
-                {/* ICS Import Button */}
                 <button
                     onClick={startIcsImport}
                     className="p-2 rounded-lg active:scale-95 transition"
                 >
-                    <img
-                        src={ImportIcon}
-                        alt="Import .ics"
-                        className="w-7 h-7"
-                    />
+                    <img src={ImportIcon} alt="Import .ics" className="w-7 h-7" />
                 </button>
-
             </div>
 
-            {/* Calendar Section */}
+            {/* Calendar */}
             {mode === "monthly" ? (
                 <MonthlyCalendar
                     baseDate={currentMonth}
@@ -331,20 +381,17 @@ export default function CalendarPage() {
                 <DetailsModal
                     data={selectedItem}
                     onClose={() => setSelectedItem(null)}
-                    refresh={() => {
-                        refreshAll();
-                        setSelectedItem(null);
-                    }}
+                    refresh={refreshAll}
+                    removeLocalItem={removeLocalItem}
                 />
             )}
 
-            {/* Wizard-of-Oz ICS Import Modal */}
+            {/* ICS Modal */}
             {icsModalOpen && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end z-[9999]">
                     <div className="w-full flex justify-center">
                         <div className="bg-white w-full max-w-[430px] rounded-t-[22px] px-5 pt-6 pb-4 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] animate-[slideUp_0.25s_ease-out]">
 
-                            {/* --- Loading Step --- */}
                             {icsStep === "loading" && (
                                 <div className="text-center py-12">
                                     <div className="animate-spin h-9 w-9 border-4 border-[#017484] border-t-transparent rounded-full mx-auto mb-4"></div>
@@ -354,42 +401,39 @@ export default function CalendarPage() {
                                 </div>
                             )}
 
-                            {/* --- Preview Step --- */}
                             {icsStep === "preview" && (
                                 <div>
-                                    {/* Header */}
                                     <h2 className="text-[18px] font-bold text-[#017484] mb-4 tracking-tight">
                                         Preview Imported Events
                                     </h2>
 
-                                    {/* Event Cards */}
                                     <div className="space-y-3 mb-6">
-                                        {fakeImportedEvents.map(ev => (
-                                            <div
-                                                key={ev.id}
-                                                className="p-4 rounded-[14px] border border-[#DCEFF1] bg-[#FAFEFE] shadow-sm"
-                                            >
-                                    <span className="font-semibold text-[15px] text-[#01606A]">
-                                        {ev.title}
-                                    </span>
+                                        {importedPreview
+                                            .filter(ev => !deletedLocalIds.includes(ev.id))
+                                            .map(ev => (
+                                                <div
+                                                    key={ev.id}
+                                                    className="p-4 rounded-[14px] border border-[#DCEFF1] bg-[#FAFEFE] shadow-sm"
+                                                >
+                                                    <span className="font-semibold text-[15px] text-[#01606A]">
+                                                        {ev.title}
+                                                    </span>
 
-                                                <span className="block mt-1 text-[12px] text-[#4D7C82]">
-                                        {ev.date} — {formatTime12h(ev.time)}
-                                    </span>
+                                                    <span className="block mt-1 text-[12px] text-[#4D7C82]">
+                                                        {ev.date} — {formatTime12h(ev.time)}
+                                                    </span>
 
-                                                {ev.location && (
-                                                    <span className="block mt-0.5 text-[12px] text-[#79A8AD]">
-                                            {ev.location}
-                                        </span>
-                                                )}
-                                            </div>
-                                        ))}
+                                                    {ev.location && (
+                                                        <span className="block mt-0.5 text-[12px] text-[#79A8AD]">
+                                                            {ev.location}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ))}
                                     </div>
 
-                                    {/* Divider */}
                                     <div className="h-[1px] bg-[#E4F1F2] mb-4"></div>
 
-                                    {/* Import Button */}
                                     <button
                                         className="w-full bg-[#017484] text-white py-3.5 rounded-xl font-semibold text-[15px] tracking-wide shadow-sm active:scale-[0.97] transition"
                                         onClick={confirmIcsImport}
@@ -397,7 +441,6 @@ export default function CalendarPage() {
                                         Import Events
                                     </button>
 
-                                    {/* Cancel Button */}
                                     <button
                                         className="w-full mt-3 text-[#017484] py-2 text-[14px] active:opacity-60 transition"
                                         onClick={() => setIcsModalOpen(false)}
@@ -411,9 +454,6 @@ export default function CalendarPage() {
                     </div>
                 </div>
             )}
-
-
-
         </div>
     );
 }

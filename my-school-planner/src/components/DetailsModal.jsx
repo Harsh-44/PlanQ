@@ -26,10 +26,9 @@ const generateUUID = () =>
 const parseTime = (t) => (!t ? null : t.slice(0, 5));
 const showTime = (t) => (t ? t : "None");
 
-export default function DetailsModal({ data, onClose, refresh }) {
+export default function DetailsModal({ data, onClose, refresh, removeLocalItem }) {
     if (!data) return null;
 
-    /* ---------- The modal uses TaskModal architecture ---------- */
     const [hasMounted, setHasMounted] = useState(false);
     const [open, setOpen] = useState(true);
     useEffect(() => setHasMounted(true), []);
@@ -39,7 +38,7 @@ export default function DetailsModal({ data, onClose, refresh }) {
         setTimeout(onClose, 260);
     };
 
-    const isTask = data.date !== undefined;
+    const isTask = data.kind === "task";
 
     /* ---------------- FORM STATE ---------------- */
     const [isEditing, setIsEditing] = useState(false);
@@ -55,8 +54,8 @@ export default function DetailsModal({ data, onClose, refresh }) {
     const [startTime, setStartTime] = useState(parseTime(data.start_time || data.time));
     const [endTime, setEndTime] = useState(parseTime(data.end_time || data.time));
 
-    const categoryColor = data.categories?.color_code || "#02646E";
-    const categoryLabel = data.categories?.name || "Uncategorized";
+    const categoryColor = data.color || "#02646E";
+    const categoryLabel = data.category || "Uncategorized";
 
     const reminderValue = data.reminder_value;
     const reminderUnit = data.reminder_unit;
@@ -70,17 +69,15 @@ export default function DetailsModal({ data, onClose, refresh }) {
     const [newSub, setNewSub] = useState("");
 
     const [repeatType, setRepeatType] = useState(data.repeat_type || "none");
-    const [repeatEvery] = useState(data.repeat_every || 1); // keep for DB compatibility
+    const [repeatEvery] = useState(data.repeat_every || 1);
 
-
-    /* ---------------- SUBTASK OPERATIONS (LIVE SYNC WITH DB) ---------------- */
+    /* ---------------- SUBTASKS SYNC ---------------- */
     const saveSubtasksToDB = async (newList) => {
         setSubtasksState(newList);
         await updateTask(data.id, { subtasks: newList });
-        refresh(); // refresh Home page immediately
+        refresh();
     };
 
-    /* Add */
     const addSubtaskLocal = async () => {
         if (!newSub.trim()) return;
 
@@ -93,7 +90,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
         await saveSubtasksToDB(newList);
     };
 
-    /* Toggle done/undone */
     const toggleLocal = async (s) => {
         const newList = subtasksState.map(x =>
             x.id === s.id ? { ...x, done: !x.done } : x
@@ -102,12 +98,10 @@ export default function DetailsModal({ data, onClose, refresh }) {
         await saveSubtasksToDB(newList);
     };
 
-    /* Delete */
     const deleteLocal = async (s) => {
         const newList = subtasksState.filter(x => x.id !== s.id);
         await saveSubtasksToDB(newList);
     };
-
 
     const completed = subtasksState.filter((s) => s.done).length;
     const total = subtasksState.length;
@@ -117,8 +111,19 @@ export default function DetailsModal({ data, onClose, refresh }) {
 
     /* ---------------- DELETE ---------------- */
     async function handleDelete() {
-        if (isTask) await deleteTask(data.id);
-        else await deleteEvent(data.id);
+        let deleted = false;
+
+        if (isTask) {
+            const res = await deleteTask(data.id);
+            deleted = res && res.length > 0;
+        } else {
+            const res = await deleteEvent(data.id);
+            deleted = res && res.length > 0;
+        }
+
+        if (!deleted) {
+            removeLocalItem(data);
+        }
 
         refresh();
         closeModal();
@@ -155,7 +160,7 @@ export default function DetailsModal({ data, onClose, refresh }) {
         setIsEditing(false);
     }
 
-    /* ---------------- CHIP COMPONENT ---------------- */
+    /* ---------------- CHIP ---------------- */
     const Chip = ({ children, onClick }) => (
         <button
             onClick={isEditing ? onClick : undefined}
@@ -165,6 +170,7 @@ export default function DetailsModal({ data, onClose, refresh }) {
         </button>
     );
 
+    /* ---------------- RENDER ---------------- */
     return (
         <Drawer.Root
             open={open}
@@ -177,7 +183,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
             <div className="fixed inset-0 z-[9990]">
                 <Drawer.Overlay className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-200" />
 
-                {/* ---------------- MAIN CONTENT ---------------- */}
                 <Drawer.Content className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white rounded-t-[28px] shadow-lg transition-all max-h-[88vh] overflow-y-auto">
 
                     <div className="mx-auto mt-3 h-[4px] w-[40px] bg-[#D6EDEE] rounded-full" />
@@ -238,7 +243,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                         {/* CHIP ROW */}
                         <div className="flex flex-wrap gap-3 pb-1">
 
-                            {/* DATE */}
                             <Chip onClick={() => setOpenMini("date")}>
                                 {startDate}
                             </Chip>
@@ -249,7 +253,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                                 </Chip>
                             )}
 
-                            {/* TIME */}
                             <Chip onClick={() => setOpenMini("date")}>
                                 {showTime(startTime)}
                             </Chip>
@@ -260,7 +263,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                                 </Chip>
                             )}
 
-                            {/* CATEGORY */}
                             <Chip onClick={() => setOpenMini("category")}>
                                 <span
                                     className="w-[10px] h-[10px] rounded-full inline-block"
@@ -269,20 +271,16 @@ export default function DetailsModal({ data, onClose, refresh }) {
                                 {categoryLabel}
                             </Chip>
 
-                            {/* REMINDER */}
                             <Chip onClick={() => setOpenMini("reminder")}>
                                 {reminderLabel}
                             </Chip>
 
-                            {/* REPEAT */}
                             <Chip onClick={() => setOpenMini("repeat")}>
                                 {repeatType === "none"
                                     ? "No repeat"
                                     : repeatType.charAt(0).toUpperCase() + repeatType.slice(1)}
                             </Chip>
 
-
-                            {/* LOCATION */}
                             {isEditing ? (
                                 <div className="chip active-chip w-full max-w-[200px]">
                                     <input
@@ -364,9 +362,8 @@ export default function DetailsModal({ data, onClose, refresh }) {
                 </Drawer.Content>
             </div>
 
-            {/* ---------------- MINI DRAWERS ---------------- */}
+            {/* MINI DRAWERS */}
 
-            {/* DATE/TIME */}
             {openMini === "date" && (
                 <MiniDrawer onClose={() => setOpenMini(null)}>
                     <div className="p-5 space-y-3">
@@ -414,22 +411,20 @@ export default function DetailsModal({ data, onClose, refresh }) {
 
                         <div className="flex flex-wrap gap-2">
 
-                            {/* No repeat */}
                             <button
                                 className="mini-chip"
                                 onClick={async () => {
-                                    setRepeatType("none");   // update UI
+                                    setRepeatType("none");
                                     await updateTask(data.id, {
                                         repeat_type: null,
                                         repeat_every: null
                                     });
-                                    setOpenMini(null); // close ONLY the drawer
+                                    setOpenMini(null);
                                 }}
                             >
                                 Don’t repeat
                             </button>
 
-                            {/* Daily */}
                             <button
                                 className="mini-chip"
                                 onClick={async () => {
@@ -444,7 +439,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                                 Daily
                             </button>
 
-                            {/* Weekly */}
                             <button
                                 className="mini-chip"
                                 onClick={async () => {
@@ -464,9 +458,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                 </MiniDrawer>
             )}
 
-
-
-            {/* REMINDER */}
             {openMini === "reminder" && (
                 <MiniDrawer onClose={() => setOpenMini(null)}>
                     <div className="p-5 space-y-4">
@@ -533,12 +524,14 @@ export default function DetailsModal({ data, onClose, refresh }) {
                 </MiniDrawer>
             )}
 
-            {/* CATEGORY */}
             {openMini === "category" && (
                 <MiniDrawer modal={false} onClose={() => setOpenMini(null)}>
                     <div className="px-3 py-4">
                         <CategoryPage
-                            currentSelection={{ category: data.categories, subcategory: data.subcategories }}
+                            currentSelection={{
+                                category: { name: categoryLabel, color_code: categoryColor },
+                                subcategory: null
+                            }}
                             onSelect={({ category }) => {
                                 updateTask(data.id, { category_id: category?.id || null });
                                 refresh();
@@ -550,7 +543,6 @@ export default function DetailsModal({ data, onClose, refresh }) {
                 </MiniDrawer>
             )}
 
-            {/* CSS */}
             <style>
                 {`
                 .label { font-size: 13px; color: #017484; font-weight: 600; margin-bottom: 4px; }

@@ -113,10 +113,14 @@ export async function updateEvent(id, payload) {
  * @throws Will throw an error if Supabase delete fails.
  */
 export async function deleteEvent(id) {
-  const { error } = await supabase
+  const { data, error } = await supabase
       .from("events")
       .delete()
       .eq("id", id)
+      .select();   // ← REQUIRED
 
-  if (error) throw error
+  if (error) throw error;
+
+  return data;
 }
+
