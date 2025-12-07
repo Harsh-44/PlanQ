@@ -152,13 +152,17 @@ export async function updateTask(id, payload) {
  * @param {string} id - UUID.
  */
 export async function deleteTask(id) {
-  const { error } = await supabase
+  const { data, error } = await supabase
       .from("tasks")
       .delete()
       .eq("id", id)
+      .select();   // ← REQUIRED: return deleted rows so RLS issues appear
 
-  if (error) throw error
+  if (error) throw error;
+
+  return data;
 }
+
 
 /* ---------- 🔧 NEW SUBTASK HELPERS ---------- */
 
