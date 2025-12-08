@@ -530,18 +530,51 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
             addMessage, setIsTyping, setMessages
         );
 
+        // 🔥 Add loader bubble
+        const loadingId = messageIdCounter++;
+        addMessage({
+            id: loadingId,
+            role: "bot",
+            content: (
+                <div className="flex items-center gap-2 text-[13px] text-gray-600">
+                    <span className="w-2 h-2 rounded-full bg-teal-600 animate-ping"></span>
+                    Creating calendar events…
+                </div>
+            )
+        });
+
         try {
             for (const d of ALL_DELIVERABLES) {
-                const payload = await deliverableToEvent(d);   // auto category + subcategory
-                await createEvent(payload);                    // insert into Supabase
+                const payload = await deliverableToEvent(d);
+                await createEvent(payload);
             }
+
+            // 🔥 Replace loader with success text
+            setMessages(prev =>
+                prev.map(m =>
+                    m.id === loadingId
+                        ? { ...m, content: "Done!" }
+                        : m
+                )
+            );
+
         } catch (err) {
             console.error(err);
+
+            setMessages(prev =>
+                prev.map(m =>
+                    m.id === loadingId
+                        ? { ...m, content: "Error while creating events." }
+                        : m
+                )
+            );
+
             await streamTextMessage(
                 "bot",
                 "Something went wrong while creating events. Please try again.",
                 addMessage, setIsTyping, setMessages
             );
+
             setHideControls(false);
             return;
         }
@@ -564,7 +597,6 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
                     >
                         Take me to my calendar
                     </button>
-
                 </div>
             )
         });
@@ -572,6 +604,7 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
         setStep("finished");
         setHideControls(false);
     };
+
 
 
     /* ============================================================================

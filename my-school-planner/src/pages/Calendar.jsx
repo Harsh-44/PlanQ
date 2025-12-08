@@ -387,7 +387,9 @@ export default function CalendarPage() {
                 value={quickText}
                 onChange={setQuickText}
                 refresh={refreshAll}
+                selectedDate={selectedDate}
             />
+
 
             {/* DETAILS MODAL */}
             {selectedItem && (

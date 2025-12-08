@@ -3,7 +3,7 @@ import PlusIcon from "../../assets/icons/Filled/plus_fill.svg";
 import { createTask } from "../../services/tasks";
 import { toISODate } from "../../pages/Calendar";
 
-export default function QuickAddBar({ value, onChange, refresh }) {
+export default function QuickAddBar({ value, onChange, refresh, selectedDate }) {
 
     const [loading, setLoading] = useState(false);
 
@@ -13,21 +13,23 @@ export default function QuickAddBar({ value, onChange, refresh }) {
         setLoading(true);
 
         try {
-            const today = toISODate(new Date());
+            const dateToUse = selectedDate
+                ? toISODate(selectedDate)
+                : toISODate(new Date()); // fallback
 
             await createTask({
                 title: value.trim(),
-                date: today,
+                date: dateToUse,
                 time: null,
-                notes: null,
+                notes: "",
                 category_id: null,
+                subcategory_id: null,
+                sort_order: 9999     // always append to bottom
             });
 
             onChange("");
 
-            // ⬅️ Only refresh AFTER createTask finishes.
             if (refresh) await refresh();
-
         } catch (err) {
             console.error("Quick add failed:", err);
         }
@@ -40,7 +42,7 @@ export default function QuickAddBar({ value, onChange, refresh }) {
             <input
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder="Quick add"
+                placeholder={`Quickly add a task for this day`}
                 className="flex-1 text-[13px] text-[#017484] placeholder:text-[#8FB9BE] outline-none"
             />
 
