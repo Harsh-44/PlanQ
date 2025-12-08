@@ -12,6 +12,10 @@ import { getTasks } from "../services/tasks";
 import { getEvents } from "../services/events";
 import { groupDayItems } from "../utils/groupDayItems.js";
 
+import MiniDrawer from "../components/MiniDrawer.jsx";
+import { deleteGeneratedDeliverables } from "../services/events";
+
+
 import ImportIcon from "../assets/icons/Outlined/import_outline.svg";
 
 /* ----------------- constants ----------------- */
@@ -83,6 +87,8 @@ export default function CalendarPage() {
     const [listExpanded, setListExpanded] = useState(true);
 
     const [selectedItem, setSelectedItem] = useState(null);
+
+    const [menuOpen, setMenuOpen] = useState(false);
 
     /* -------- ICS Import -------- */
     const [icsModalOpen, setIcsModalOpen] = useState(false);
@@ -320,7 +326,14 @@ export default function CalendarPage() {
 
             {/* Top Bar */}
             <div className="flex items-center pt-4 pb-3 justify-between">
-                <button type="button" className="text-2xl text-[#017484]">☰</button>
+                <button
+                    type="button"
+                    className="text-2xl text-[#017484]"
+                    onClick={() => setMenuOpen(true)}
+                >
+                    ☰
+                </button>
+
 
                 <div className="flex-1 flex justify-center">
                     <div className="w-[220px]">
@@ -374,7 +387,9 @@ export default function CalendarPage() {
                 value={quickText}
                 onChange={setQuickText}
                 refresh={refreshAll}
+                selectedDate={selectedDate}
             />
+
 
             {/* DETAILS MODAL */}
             {selectedItem && (
@@ -454,6 +469,24 @@ export default function CalendarPage() {
                     </div>
                 </div>
             )}
+            {menuOpen && (
+                <MiniDrawer onClose={() => setMenuOpen(false)}>
+                    <div className="px-4 py-2">
+                        <button
+                            className="w-full bg-red-500 text-white py-3 rounded-xl text-sm font-semibold shadow-sm active:scale-[0.97]"
+                            onClick={async () => {
+                                await deleteGeneratedDeliverables();
+                                await refreshAll();
+                                setMenuOpen(false);
+                            }}
+                        >
+                            Delete Extracted Deliverables
+                        </button>
+                    </div>
+                </MiniDrawer>
+            )}
         </div>
+
+
     );
 }

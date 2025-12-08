@@ -2,6 +2,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import ChatMessageList from "./ChatMessageList.jsx";
 
+import { ALL_DELIVERABLES, deliverableToEvent } from "../../data/deliverables.js";
+import { createEvent } from "../../services/events.js";
+
 let messageIdCounter = 1;
 
 /* ============================================================================
@@ -513,6 +516,8 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
         setHideControls(false);
     };
 
+
+
     const handleAddToCalendar = async () => {
         if (step !== "awaitCalendarChoice") return;
 
@@ -521,13 +526,62 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
 
         await streamTextMessage(
             "bot",
-            "Adding everything to your calendar…",
+            "Adding all deadlines to your calendar…",
             addMessage, setIsTyping, setMessages
         );
 
+        // 🔥 Add loader bubble
+        const loadingId = messageIdCounter++;
+        addMessage({
+            id: loadingId,
+            role: "bot",
+            content: (
+                <div className="flex items-center gap-2 text-[13px] text-gray-600">
+                    <span className="w-2 h-2 rounded-full bg-teal-600 animate-ping"></span>
+                    Creating calendar events…
+                </div>
+            )
+        });
+
+        try {
+            for (const d of ALL_DELIVERABLES) {
+                const payload = await deliverableToEvent(d);
+                await createEvent(payload);
+            }
+
+            // 🔥 Replace loader with success text
+            setMessages(prev =>
+                prev.map(m =>
+                    m.id === loadingId
+                        ? { ...m, content: "Done!" }
+                        : m
+                )
+            );
+
+        } catch (err) {
+            console.error(err);
+
+            setMessages(prev =>
+                prev.map(m =>
+                    m.id === loadingId
+                        ? { ...m, content: "Error while creating events." }
+                        : m
+                )
+            );
+
+            await streamTextMessage(
+                "bot",
+                "Something went wrong while creating events. Please try again.",
+                addMessage, setIsTyping, setMessages
+            );
+
+            setHideControls(false);
+            return;
+        }
+
         await streamTextMessage(
             "bot",
-            "All set! Your deadlines now include reminders.",
+            "All set! Every assignment, quiz, project and exam has been added to your calendar — fully categorized by subject and type.",
             addMessage, setIsTyping, setMessages
         );
 
@@ -536,10 +590,13 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
             role: "bot",
             content: (
                 <div>
-                    <p className="mb-2">You can view your updated calendar below:</p>
-                    <div className="inline-flex mt-2 px-4 py-2 text-xs font-semibold rounded-full border border-teal-700 text-teal-700 opacity-50 cursor-not-allowed">
+                    <p className="mb-2">You can now view your updated calendar:</p>
+                    <button
+                        onClick={() => window.location.href = "/calendar"}
+                        className="inline-flex mt-2 px-4 py-2 text-xs font-semibold rounded-full border border-teal-700 text-teal-700"
+                    >
                         Take me to my calendar
-                    </div>
+                    </button>
                 </div>
             )
         });
@@ -547,6 +604,8 @@ export default function ScenarioUploadCourseHandouts({ onEnd }) {
         setStep("finished");
         setHideControls(false);
     };
+
+
 
     /* ============================================================================
        CONTROLS (WRAP, HIDE DURING BOT REPLY, EXACT UX AS WEEKLY)

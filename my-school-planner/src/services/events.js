@@ -124,3 +124,12 @@ export async function deleteEvent(id) {
   return data;
 }
 
+export async function deleteGeneratedDeliverables() {
+  const { error } = await supabase
+      .from("events")
+      .delete()
+      .eq("is_generated", true);
+
+  if (error) throw error;
+}
+
